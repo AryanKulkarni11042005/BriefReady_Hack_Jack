@@ -1,4 +1,6 @@
 import re
+from datetime import datetime, timezone
+
 from app.models import (
     Brief,
     BriefLine,
@@ -25,19 +27,39 @@ _CATEGORY_HEADINGS: tuple[tuple[ItemCategory, str], ...] = (
 )
 
 _TITLE_STOPWORDS = {
-    "a", "an", "the", "for", "of", "and", "or", "to", "in", "on", "with", "my", "our", "your",
+    "a",
+    "an",
+    "the",
+    "for",
+    "of",
+    "and",
+    "or",
+    "to",
+    "in",
+    "on",
+    "with",
+    "my",
+    "our",
+    "your",
+    "is",
+    "are",
 }
 
 
 def _choose_title(ai_title: str, items: list[Item], original_message: str) -> str:
-    words = re.findall(r"[A-Za-z0-9]+", ai_title)
+    words = re.findall(r"[^\W_]+", ai_title, flags=re.UNICODE)
     important = [w for w in words if w.lower() not in _TITLE_STOPWORDS]
     msg_lower = original_message.lower()
-    if important and all(re.search(rf"\b{re.escape(w.lower())}\b", msg_lower) for w in important):
+    if important and all(
+        re.search(rf"\b{re.escape(w.lower())}\b", msg_lower) for w in important
+    ):
         return ai_title.strip()
 
     for item in items:
-        if item.status == ItemStatus.CONFIRMED and item.category == ItemCategory.DELIVERABLE:
+        if (
+            item.status == ItemStatus.CONFIRMED
+            and item.category == ItemCategory.DELIVERABLE
+        ):
             return item.text
     return "Untitled project"
 
@@ -46,8 +68,12 @@ def _build_mail_draft(questions: list[Question]) -> MailDraft:
     if not questions:
         return MailDraft(
             subject="Everything looks clear",
-            long="Hi,\n\nThanks for sharing the details. Everything looks clear on my end, and I am ready to get started.\n\nThank you",
-            short="Hi! Thanks for the details — everything looks clear and I'm ready to get started.",
+            long=(
+                "Hi,\n\n"
+                "Thanks for the details. Everything looks clear and I am ready to get started.\n\n"
+                "Thank you"
+            ),
+            short="Hi! Everything looks clear and I am ready to get started.",
         )
 
     numbered = [f"{q.priority}. {q.text}" for q in questions]
@@ -72,7 +98,6 @@ def build_project(
     vague_terms: list[str],
     questions: list[Question],
 ) -> Project:
-    """Build the final Project with normalized IDs, brief, checklist, and mail draft."""
     id_map: dict[str, str] = {}
     renumbered_items: list[Item] = []
     for idx, item in enumerate(items, start=1):
@@ -80,18 +105,22 @@ def build_project(
         id_map[item.id] = new_id
         renumbered_items.append(item.model_copy(update={"id": new_id}))
 
-    sorted_questions = sorted(questions, key=lambda q: q.priority)[:8]
+    sorted_questions = sorted(questions, key=lambda q: q.priority)
     renumbered_questions: list[Question] = []
-    for idx, q in enumerate(sorted_questions, start=1):
-        mapped_source = id_map.get(q.source_item_id, q.source_item_id)
+    for q in sorted_questions:
+        if q.source_item_id not in id_map:
+            continue
+        idx = len(renumbered_questions) + 1
         renumbered_questions.append(
             Question(
                 id=f"q{idx}",
                 priority=idx,
                 text=q.text,
-                source_item_id=mapped_source,
+                source_item_id=id_map[q.source_item_id],
             )
         )
+        if len(renumbered_questions) == 8:
+            break
 
     sections: list[BriefSection] = []
     for category, heading in _CATEGORY_HEADINGS:
@@ -100,7 +129,11 @@ def build_project(
             continue
         lines = [
             BriefLine(
-                text=item.text if item.status == ItemStatus.CONFIRMED else f"{item.text}: To be confirmed",
+                text=(
+                    item.text
+                    if item.status == ItemStatus.CONFIRMED
+                    else f"{item.text}: To be confirmed"
+                ),
                 to_be_confirmed=item.status != ItemStatus.CONFIRMED,
                 source_item_id=item.id,
             )
@@ -109,7 +142,6 @@ def build_project(
         sections.append(BriefSection(heading=heading, lines=lines))
 
     checklist: list[ChecklistItem] = []
-    c_idx = 1
     for item in renumbered_items:
         if item.status == ItemStatus.CONFIRMED and item.category in (
             ItemCategory.DELIVERABLE,
@@ -117,26 +149,25 @@ def build_project(
         ):
             checklist.append(
                 ChecklistItem(
-                    id=f"c{c_idx}",
+                    id=f"c{len(checklist) + 1}",
                     text=item.text,
                     done=False,
                     source_item_id=item.id,
                 )
             )
-            c_idx += 1
 
-    title = _choose_title(ai_title, renumbered_items, original_message)
-    mail_draft = _build_mail_draft(renumbered_questions)
-
+    now = datetime.now(timezone.utc)
     return Project(
         id=None,
         saved=False,
-        title=title,
+        title=_choose_title(ai_title, renumbered_items, original_message),
         original_message=original_message,
         items=renumbered_items,
         vague_terms=vague_terms,
         brief=Brief(sections=sections),
         checklist=checklist,
         questions=renumbered_questions,
-        mail_draft=mail_draft,
+        mail_draft=_build_mail_draft(renumbered_questions),
+        created_at=now,
+        updated_at=now,
     )

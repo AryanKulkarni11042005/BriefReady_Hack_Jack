@@ -1,4 +1,5 @@
 import re
+
 from app.models import Item, ItemCategory, ItemStatus
 
 VAGUE_WORDS: tuple[str, ...] = (
@@ -18,13 +19,22 @@ VAGUE_WORDS: tuple[str, ...] = (
 )
 
 
-def detect_vague_terms(original_message: str, items: list[Item]) -> tuple[list[str], list[Item]]:
-    """Find vague words in original_message and add unclear items for unquoted ones."""
+def _next_item_id(used_ids: set[str], start: int) -> tuple[str, int]:
+    idx = start
+    while f"i{idx}" in used_ids:
+        idx += 1
+    new_id = f"i{idx}"
+    used_ids.add(new_id)
+    return new_id, idx + 1
+
+
+def detect_vague_terms(
+    original_message: str, items: list[Item]
+) -> tuple[list[str], list[Item]]:
     found_terms: list[str] = []
     updated_items = list(items)
-    existing_quotes_lower = [
-        (item.quote or "").lower() for item in items if item.quote
-    ]
+    used_ids = {item.id for item in updated_items}
+    existing_quotes = [item.quote for item in items if item.quote]
     next_idx = len(updated_items) + 1
 
     for term in VAGUE_WORDS:
@@ -33,15 +43,14 @@ def detect_vague_terms(original_message: str, items: list[Item]) -> tuple[list[s
         if not match:
             continue
 
-        found_terms.append(term.lower() if term != "ASAP" else "ASAP")
+        found_terms.append(term if term == "ASAP" else term.lower())
         matched_text = match.group(0)
-        already_quoted = any(
-            pattern.search(q) is not None for q in existing_quotes_lower
-        )
+        already_quoted = any(pattern.search(q) is not None for q in existing_quotes)
         if not already_quoted:
+            new_id, next_idx = _next_item_id(used_ids, next_idx)
             updated_items.append(
                 Item(
-                    id=f"i{next_idx}",
+                    id=new_id,
                     category=ItemCategory.OTHER,
                     text=f'Clarify "{matched_text}"',
                     status=ItemStatus.UNCLEAR,
@@ -49,7 +58,6 @@ def detect_vague_terms(original_message: str, items: list[Item]) -> tuple[list[s
                     note="Vague term needs specific details",
                 )
             )
-            existing_quotes_lower.append(matched_text.lower())
-            next_idx += 1
+            existing_quotes.append(matched_text)
 
     return found_terms, updated_items

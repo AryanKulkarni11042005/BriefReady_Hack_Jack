@@ -1,7 +1,7 @@
-# Environment files
+# Environment files (never commit secrets)
 .env
-.env.local
-.env.*.local
+.env.*
+!.env.example
 
 # Python
 __pycache__/
@@ -11,13 +11,16 @@ __pycache__/
 venv/
 ENV/
 .pytest_cache/
+.ruff_cache/
 .coverage
 htmlcov/
 
-# Node / Frontend
+# Node / Next.js frontend
 node_modules/
 .next/
 out/
+dist/
+*.tsbuildinfo
 
 # OS / Editor
 .DS_Store
