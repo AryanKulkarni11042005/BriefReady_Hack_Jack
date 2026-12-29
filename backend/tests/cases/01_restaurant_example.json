@@ -1,0 +1,7 @@
+{
+  "name": "restaurant_example",
+  "message": "Build a modern website for my restaurant quickly. Customers should be able to order food online. I will provide the photos.",
+  "must_confirm": ["restaurant website", "order food online", "provide the photos"],
+  "must_be_unclear": ["modern", "quickly"],
+  "must_not_appear": ["WordPress", "Stripe", "5 pages"]
+}

@@ -1,0 +1,7 @@
+{
+  "name": "very_detailed",
+  "message": "We need a 5-page company website (Home, About, Services, Case Studies, Contact) launched by 15 January 2027. Our budget is ₹80,000. We will supply all copy and brand guidelines by Friday. Please include a contact form that sends emails to hello@acme.in.",
+  "must_confirm": ["5-page", "15 January 2027", "₹80,000", "contact form"],
+  "must_be_unclear": [],
+  "must_not_appear": ["Next.js", "blog", "payment gateway"]
+}
