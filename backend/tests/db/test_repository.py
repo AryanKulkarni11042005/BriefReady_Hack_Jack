@@ -8,7 +8,6 @@ from postgrest.exceptions import APIError
 from supabase import create_client
 
 from app.db.client import get_supabase_client
-from app.db.errors import DatabaseError
 from app.db.repository import (
     create_project,
     delete_project,
