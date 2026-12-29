@@ -1,0 +1,7 @@
+{
+  "name": "contradicts_itself",
+  "message": "Please build a 5-page website for our clinic. Actually, keep it to just 3 pages total: Home, Doctors, and Contact.",
+  "must_confirm": ["website for our clinic"],
+  "must_be_unclear": ["5-page", "3 pages"],
+  "must_not_appear": ["booking system", "mobile app"]
+}

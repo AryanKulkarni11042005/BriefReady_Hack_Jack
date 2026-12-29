@@ -1,0 +1,7 @@
+{
+  "name": "mixed_hindi_english",
+  "message": "Bhai mujhe ek coaching institute ki website chahiye. Students ko notes download karne ka option hona chahiye. Budget ₹25,000 ke aaspaas hai, aur next month tak live chahiye.",
+  "must_confirm": ["coaching institute", "notes download", "₹25,000"],
+  "must_be_unclear": ["next month"],
+  "must_not_appear": ["Razorpay", "video streaming"]
+}

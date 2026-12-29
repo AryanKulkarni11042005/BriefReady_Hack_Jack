@@ -1,0 +1,30 @@
+# Environment files (never commit secrets)
+.env
+.env.*
+!.env.example
+cred
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+ENV/
+.pytest_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Node / Next.js frontend
+node_modules/
+.next/
+out/
+dist/
+*.tsbuildinfo
+
+# OS / Editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

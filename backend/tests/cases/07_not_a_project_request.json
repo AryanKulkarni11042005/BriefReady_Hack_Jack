@@ -1,0 +1,7 @@
+{
+  "name": "not_a_project_request",
+  "message": "Hey, just checking in! Did you see the cricket match last night? Let's catch up over coffee this weekend.",
+  "must_confirm": [],
+  "must_be_unclear": [],
+  "must_not_appear": ["website", "app"]
+}

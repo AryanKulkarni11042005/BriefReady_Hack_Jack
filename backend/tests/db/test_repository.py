@@ -1,0 +1,327 @@
+import os
+from datetime import datetime, timezone
+from uuid import uuid4
+
+import pytest
+from supabase import create_client
+
+from app.db.client import get_supabase_client
+from app.db.errors import DatabaseError
+from app.db.repository import (
+    create_project,
+    delete_project,
+    get_project,
+    update_project,
+)
+from app.models import (
+    Brief,
+    BriefLine,
+    BriefSection,
+    ChecklistItem,
+    Item,
+    ItemCategory,
+    ItemStatus,
+    MailDraft,
+    Project,
+    ProjectPatch,
+    Question,
+)
+
+# Ensure .env is loaded by importing client, then check if Supabase keys are present
+_HAS_SUPABASE = bool(
+    os.getenv("SUPABASE_URL", "").strip()
+    and os.getenv("SUPABASE_SECRET_KEY", "").strip()
+)
+
+pytestmark = pytest.mark.skipif(
+    not _HAS_SUPABASE,
+    reason="SUPABASE_URL and SUPABASE_SECRET_KEY must be set to run database tests.",
+)
+
+
+def _sample_project(
+    title: str = "Restaurant website",
+    original_message: str = (
+        "Build a modern website for my restaurant quickly. "
+        "Customers should be able to order food online. I will provide the photos."
+    ),
+) -> Project:
+    now = datetime.now(timezone.utc)
+    return Project(
+        id=None,
+        saved=False,
+        title=title,
+        original_message=original_message,
+        items=[
+            Item(
+                id="i1",
+                category=ItemCategory.DELIVERABLE,
+                text="Restaurant website",
+                status=ItemStatus.CONFIRMED,
+                quote="website for my restaurant",
+                note=None,
+            ),
+            Item(
+                id="i2",
+                category=ItemCategory.FEATURE,
+                text="Customers can order food online",
+                status=ItemStatus.CONFIRMED,
+                quote="Customers should be able to order food online",
+                note=None,
+            ),
+            Item(
+                id="i3",
+                category=ItemCategory.RESPONSIBILITY,
+                text="Client provides the photos",
+                status=ItemStatus.CONFIRMED,
+                quote="I will provide the photos",
+                note=None,
+            ),
+            Item(
+                id="i4",
+                category=ItemCategory.DESIGN,
+                text="Design style",
+                status=ItemStatus.UNCLEAR,
+                quote="modern",
+                note="No style or example given",
+            ),
+            Item(
+                id="i5",
+                category=ItemCategory.DEADLINE,
+                text="Delivery date",
+                status=ItemStatus.UNCLEAR,
+                quote="quickly",
+                note="No date given",
+            ),
+            Item(
+                id="i6",
+                category=ItemCategory.DELIVERABLE,
+                text="Number of pages",
+                status=ItemStatus.MISSING,
+                quote=None,
+                note=None,
+            ),
+        ],
+        vague_terms=["modern", "quickly"],
+        brief=Brief(
+            sections=[
+                BriefSection(
+                    heading="Deliverables",
+                    lines=[
+                        BriefLine(
+                            text="Restaurant website",
+                            to_be_confirmed=False,
+                            source_item_id="i1",
+                        ),
+                        BriefLine(
+                            text="Number of pages: To be confirmed",
+                            to_be_confirmed=True,
+                            source_item_id="i6",
+                        ),
+                    ],
+                )
+            ]
+        ),
+        checklist=[
+            ChecklistItem(
+                id="c1",
+                text="Restaurant website",
+                done=False,
+                source_item_id="i1",
+            ),
+            ChecklistItem(
+                id="c2",
+                text="Customers can order food online",
+                done=False,
+                source_item_id="i2",
+            ),
+        ],
+        questions=[
+            Question(
+                id="q1",
+                priority=1,
+                text="By what date do you need the website?",
+                source_item_id="i5",
+            ),
+            Question(
+                id="q2",
+                priority=2,
+                text="How many pages do you need?",
+                source_item_id="i6",
+            ),
+        ],
+        mail_draft=MailDraft(
+            subject="A few questions before I start",
+            long="Hi,\n\nThanks for the details.\n\nThank you",
+            short="Hi! Before I start: 1. By what date do you need the website?",
+        ),
+        created_at=now,
+        updated_at=now,
+    )
+
+
+def test_save_and_load_plan_example():
+    created = create_project(_sample_project())
+    try:
+        assert created.id is not None
+        assert created.saved is True
+        loaded = get_project(created.id)
+        assert loaded is not None
+        assert loaded.id == created.id
+        assert loaded.saved is True
+        assert loaded.title == created.title
+        assert loaded.original_message == created.original_message
+        assert [i.id for i in loaded.items] == ["i1", "i2", "i3", "i4", "i5", "i6"]
+        assert loaded.vague_terms == created.vague_terms
+        assert loaded.brief == created.brief
+        assert loaded.checklist == created.checklist
+        assert loaded.questions == created.questions
+        assert loaded.mail_draft == created.mail_draft
+    finally:
+        if created.id:
+            delete_project(created.id)
+
+
+def test_unicode_rupee_hindi_emoji_round_trip():
+    msg = "मुझे एक वेबसाइट चाहिए 🚀 बजट ₹50,000 है।"
+    proj = _sample_project(title="Hindi + ₹50,000 🚀", original_message=msg)
+    created = create_project(proj)
+    try:
+        loaded = get_project(created.id)
+        assert loaded is not None
+        assert loaded.title == "Hindi + ₹50,000 🚀"
+        assert loaded.original_message == msg
+    finally:
+        if created.id:
+            delete_project(created.id)
+
+
+def test_patch_title_leaves_rest_unchanged():
+    created = create_project(_sample_project())
+    try:
+        updated = update_project(created.id, ProjectPatch(title="Updated Bistro"))
+        assert updated is not None
+        assert updated.title == "Updated Bistro"
+        assert updated.original_message == created.original_message
+        assert updated.items == created.items
+        assert updated.brief == created.brief
+        assert updated.checklist == created.checklist
+        assert updated.questions == created.questions
+        assert updated.mail_draft == created.mail_draft
+        assert updated.updated_at >= created.updated_at
+    finally:
+        if created.id:
+            delete_project(created.id)
+
+
+def test_delete_cascades_messages_and_items():
+    created = create_project(_sample_project())
+    assert created.id is not None
+    assert delete_project(created.id) is True
+    assert get_project(created.id) is None
+
+    client = get_supabase_client()
+    msgs = client.table("messages").select("id").eq("project_id", created.id).execute()
+    items = client.table("items").select("item_id").eq("project_id", created.id).execute()
+    assert msgs.data == []
+    assert items.data == []
+
+
+def test_invalid_item_rolls_back_entire_create_project():
+    client = get_supabase_client()
+    marker_title = f"rollback-test-{uuid4()}"
+    with pytest.raises(Exception):
+        client.rpc(
+            "create_project",
+            {
+                "p_title": marker_title,
+                "p_original_text": "Build a website.",
+                "p_brief": {"sections": []},
+                "p_checklist": [],
+                "p_questions": [],
+                "p_mail_draft": {"subject": "s", "long": "l", "short": "sh"},
+                "p_vague_terms": [],
+                "p_items": [
+                    {
+                        "id": "i1",
+                        "category": "deliverable",
+                        "text": "Website",
+                        "status": "confirmed",
+                        "quote": "website",
+                        "note": None,
+                    },
+                    {
+                        "id": "i2",
+                        "category": "invalid_category",
+                        "text": "Bad",
+                        "status": "confirmed",
+                        "quote": "bad",
+                        "note": None,
+                    },
+                ],
+            },
+        ).execute()
+
+    found = client.table("projects").select("id").eq("title", marker_title).execute()
+    assert found.data == []
+
+
+def test_confirmed_item_without_quote_rejected_by_db():
+    client = get_supabase_client()
+    marker_title = f"no-quote-test-{uuid4()}"
+    with pytest.raises(Exception):
+        client.rpc(
+            "create_project",
+            {
+                "p_title": marker_title,
+                "p_original_text": "Build a website.",
+                "p_brief": {"sections": []},
+                "p_checklist": [],
+                "p_questions": [],
+                "p_mail_draft": {"subject": "s", "long": "l", "short": "sh"},
+                "p_vague_terms": [],
+                "p_items": [
+                    {
+                        "id": "i1",
+                        "category": "deliverable",
+                        "text": "Website",
+                        "status": "confirmed",
+                        "quote": None,
+                        "note": None,
+                    }
+                ],
+            },
+        ).execute()
+
+
+def test_publishable_key_blocked_by_rls():
+    pub_key = os.getenv("SUPABASE_PUBLISHABLE_KEY", "").strip()
+    if not pub_key:
+        pytest.skip("SUPABASE_PUBLISHABLE_KEY not set")
+
+    pub_client = create_client(os.environ["SUPABASE_URL"], pub_key)
+    for table in ("projects", "messages", "items"):
+        res = pub_client.table(table).select("*").limit(1).execute()
+        assert res.data == []
+
+    with pytest.raises(Exception):
+        pub_client.rpc(
+            "create_project",
+            {
+                "p_title": "blocked",
+                "p_original_text": "Build a site.",
+                "p_brief": {"sections": []},
+                "p_checklist": [],
+                "p_questions": [],
+                "p_mail_draft": {"subject": "s", "long": "l", "short": "sh"},
+                "p_vague_terms": [],
+                "p_items": [],
+            },
+        ).execute()
+
+
+def test_unknown_and_invalid_id_return_none():
+    assert get_project(str(uuid4())) is None
+    assert get_project("not-a-uuid") is None
+    assert update_project("not-a-uuid", ProjectPatch(title="x")) is None
+    assert delete_project("not-a-uuid") is False

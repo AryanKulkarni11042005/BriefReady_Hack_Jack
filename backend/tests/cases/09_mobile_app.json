@@ -1,0 +1,7 @@
+{
+  "name": "mobile_app_instead_of_website",
+  "message": "We want an Android and iOS mobile app for our gym members to track workouts and book trainer slots. We already have the backend APIs ready.",
+  "must_confirm": ["Android and iOS mobile app", "track workouts", "book trainer slots", "backend APIs ready"],
+  "must_be_unclear": [],
+  "must_not_appear": ["website", "React Native", "Flutter"]
+}

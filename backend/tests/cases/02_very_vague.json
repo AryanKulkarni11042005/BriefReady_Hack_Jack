@@ -1,0 +1,7 @@
+{
+  "name": "very_vague",
+  "message": "Build a modern website quickly.",
+  "must_confirm": ["website"],
+  "must_be_unclear": ["modern", "quickly"],
+  "must_not_appear": ["e-commerce", "React", "5000"]
+}

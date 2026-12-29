@@ -1,0 +1,7 @@
+{
+  "name": "suggestion_payments_later",
+  "message": "I want a simple portfolio website for my photography business. Maybe we can add payments later for selling prints.",
+  "must_confirm": ["portfolio website"],
+  "must_be_unclear": ["payments", "simple"],
+  "must_not_appear": ["Stripe", "Razorpay"]
+}
