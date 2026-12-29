@@ -1,0 +1,7 @@
+{
+  "name": "long_message_details_in_middle",
+  "message": "Hi there, hope you are doing well! I got your contact from Rajesh who worked with you last year on his logistics dashboard and spoke very highly of your work. We are a mid-sized interior design studio based in Pune and have been operating for about six years now mostly through Instagram and word of mouth. Lately a lot of corporate clients have been asking to see a proper online presence before scheduling a consultation. Specifically, we need a website with a filterable project gallery, a consultation booking form, and a downloadable PDF brochure. We must launch before Diwali on 20 October, and our hard budget cap is ₹60,000. We will provide all project photographs and text descriptions, though we still need help organizing the layout. Looking forward to hearing your thoughts and next steps soon!",
+  "must_confirm": ["filterable project gallery", "consultation booking form", "downloadable PDF brochure", "20 October", "₹60,000", "provide all project photographs"],
+  "must_be_unclear": ["soon"],
+  "must_not_appear": ["e-commerce", "WordPress", "Stripe"]
+}
