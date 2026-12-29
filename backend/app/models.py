@@ -68,7 +68,7 @@ class Item(BaseModel):
 class BriefLine(BaseModel):
     text: str
     to_be_confirmed: bool
-    source_item_id: str
+    source_item_id: str | None  # null: added by the user
 
 
 class BriefSection(BaseModel):
@@ -84,14 +84,14 @@ class ChecklistItem(BaseModel):
     id: str
     text: str
     done: bool = False
-    source_item_id: str
+    source_item_id: str | None  # null: added by the user
 
 
 class Question(BaseModel):
     id: str
     priority: int = Field(ge=1)
     text: str
-    source_item_id: str
+    source_item_id: str | None  # null: added by the user
 
 
 class MailDraft(BaseModel):
@@ -100,9 +100,13 @@ class MailDraft(BaseModel):
     short: str
 
 
-def _validate_questions(questions: list[Question]) -> list[Question]:
-    if len(questions) > 8:
-        raise ValueError("at most 8 questions are allowed")
+MAX_ANALYSIS_QUESTIONS = 8
+MAX_SAVED_QUESTIONS = 20  # leaves room for questions the user adds
+
+
+def validate_questions(questions: list[Question], limit: int) -> list[Question]:
+    if len(questions) > limit:
+        raise ValueError(f"at most {limit} questions are allowed")
     priorities = [q.priority for q in questions]
     if len(priorities) != len(set(priorities)):
         raise ValueError("question priorities must be unique")
@@ -126,7 +130,7 @@ class Project(BaseModel):
     @field_validator("questions")
     @classmethod
     def check_questions(cls, questions: list[Question]) -> list[Question]:
-        return _validate_questions(questions)
+        return validate_questions(questions, MAX_SAVED_QUESTIONS)
 
 
 class ProjectPatch(BaseModel):
@@ -143,7 +147,7 @@ class ProjectPatch(BaseModel):
     def check_questions(cls, questions: list[Question] | None) -> list[Question] | None:
         if questions is None:
             return None
-        return _validate_questions(questions)
+        return validate_questions(questions, MAX_SAVED_QUESTIONS)
 
     @model_validator(mode="after")
     def reject_null_values(self) -> "ProjectPatch":

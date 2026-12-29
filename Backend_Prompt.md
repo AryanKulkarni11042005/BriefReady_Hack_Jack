@@ -70,7 +70,11 @@ Send the client's message separately from the system instruction, clearly marked
 - If this leaves no items, retry Gemini once, then return `AI_FAILED`.
 - If Gemini found no items in the first place, return `NO_REQUIREMENTS_FOUND`.
 
-**Step 5: vague words.** Keep a fixed list in code, such as modern, simple, quickly, ASAP, soon, user-friendly, clean, professional, basic, fresh, nice, better, "make it pop". Match whole words only and ignore case. Return the ones found in `vague_terms`. If a vague word isn't in the quote of any item, add an `unclear` item for it with the category `other`.
+**Step 5: vague words.** Keep a fixed list in code, such as modern, simple, quickly, ASAP, soon, user-friendly, clean, professional, basic, fresh, nice, better, "make it pop". Match whole words only and ignore case. Return the ones found in `vague_terms`. Then, before the builder runs:
+- If a `confirmed` item's quote has only vague words and filler, such as "a very modern look", change it to `unclear`.
+- If a vague word isn't in the quote of any `unclear` item, add an `unclear` item for it with the category `other`. This includes words that appear only inside `confirmed` quotes. Skip time words such as "quickly" if a clear date is already `confirmed`.
+- Every `unclear` item gets a short note and a question. If Gemini or Groq left one out, build it in code.
+- Keep 8 questions at most. Drop the least important first, starting with questions about `missing` items.
 
 **Step 6: builder.** Build these with plain code, not Gemini:
 - **Brief:** group items by category. Confirmed items appear as written. Unclear and missing items appear as "[item]: To be confirmed" with `to_be_confirmed: true`.

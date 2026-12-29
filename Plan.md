@@ -24,7 +24,7 @@ Each person commits their own work from their own account. Judges may read the c
 |---|---|
 | Frontend | Next.js, TypeScript, Tailwind CSS (Vercel) |
 | Backend | Python, FastAPI, Pydantic (Render) |
-| AI | Gemini API |
+| AI | Gemini API, with the Groq API as the backup |
 | Database | Supabase PostgreSQL |
 
 ## 4. Features in priority order
@@ -130,7 +130,8 @@ The example is shortened: a real response has a question for every important ope
 **Rules**
 - `quote` is the client's exact words for `confirmed` and `unclear`. It is `null` for `missing`.
 - `message` is 1 to 10,000 characters after trimming.
-- At most 8 questions. Priority 1 is the most important, with no repeated numbers.
+- The analysis returns at most 8 questions. After the user's edits, a project can have up to 20. Priority 1 is the most important, with no repeated numbers.
+- `source_item_id` is the id of the item that a brief line, checklist entry or question came from. The analysis always fills it. `null` means the user added it: the screen labels it "Added by you" and never shows it as Confirmed.
 - If the analysis works but saving fails, still return `200` with `"id": null, "saved": false`, so the user keeps the result.
 
 ### GET /projects/{id}
@@ -163,8 +164,8 @@ Every error has the same shape:
 | 404 | `NOT_FOUND` | No such project |
 | 422 | `NO_REQUIREMENTS_FOUND` | The text isn't a project request |
 | 429 | `RATE_LIMITED` | Too many requests from one user |
-| 502 | `AI_FAILED` | Gemini failed or returned unusable output twice |
-| 503 | `AI_BUSY` | Gemini quota or rate limit reached |
+| 502 | `AI_FAILED` | No AI provider gave a usable answer |
+| 503 | `AI_BUSY` | Every AI provider is busy or over its quota |
 | 500 | `SERVER_ERROR` | Anything else |
 
 ## 6. How analysis works
@@ -176,6 +177,8 @@ Every error has the same shape:
 5. Code flags vague words from a fixed list
 6. Code builds the brief, checklist and mail draft. Gemini does not write these.
 7. Save and return
+
+**Backup AI:** Gemini always goes first. If it fails, is busy, times out, or returns invalid output or only invented quotes, Groq analyses the message instead, with the same instruction and the same checks (steps 3 to 6). After a 503 or a timeout, Gemini gets one more try first. "Not a project request" is a valid answer, so it does not cause a switch.
 
 Known limit: the quote check proves the words exist, not that they support the item. That is why the user reviews everything.
 

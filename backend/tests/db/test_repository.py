@@ -1,8 +1,10 @@
 import os
 from datetime import datetime, timezone
+from urllib.parse import urlsplit
 from uuid import uuid4
 
 import pytest
+from postgrest.exceptions import APIError
 from supabase import create_client
 
 from app.db.client import get_supabase_client
@@ -27,16 +29,36 @@ from app.models import (
     Question,
 )
 
-# Ensure .env is loaded by importing client, then check if Supabase keys are present
-_HAS_SUPABASE = bool(
-    os.getenv("SUPABASE_URL", "").strip()
-    and os.getenv("SUPABASE_SECRET_KEY", "").strip()
-)
+# Importing app.db.client above has already loaded .env
+_LIVE_URL = os.getenv("SUPABASE_URL", "").strip()
+_TEST_URL = os.getenv("SUPABASE_TEST_URL", "").strip()
+_TEST_SECRET_KEY = os.getenv("SUPABASE_TEST_SECRET_KEY", "").strip()
+
+_CHECK_VIOLATION = "23514"
+_PERMISSION_DENIED = "42501"
 
 pytestmark = pytest.mark.skipif(
-    not _HAS_SUPABASE,
-    reason="SUPABASE_URL and SUPABASE_SECRET_KEY must be set to run database tests.",
+    not (_TEST_URL and _TEST_SECRET_KEY),
+    reason="SUPABASE_TEST_URL and SUPABASE_TEST_SECRET_KEY must be set to run database tests.",
 )
+
+
+def _host(url: str) -> str:
+    return urlsplit(url if "://" in url else f"//{url}").netloc.lower()
+
+
+@pytest.fixture(scope="module", autouse=True)
+def _use_test_project():
+    if _LIVE_URL and _host(_TEST_URL) == _host(_LIVE_URL):
+        pytest.fail(
+            "Refusing to run: SUPABASE_TEST_URL is the same project as SUPABASE_URL."
+        )
+    with pytest.MonkeyPatch.context() as mp:
+        mp.setenv("SUPABASE_URL", _TEST_URL)
+        mp.setenv("SUPABASE_SECRET_KEY", _TEST_SECRET_KEY)
+        get_supabase_client.cache_clear()
+        yield
+    get_supabase_client.cache_clear()
 
 
 def _sample_project(
@@ -230,7 +252,7 @@ def test_delete_cascades_messages_and_items():
 def test_invalid_item_rolls_back_entire_create_project():
     client = get_supabase_client()
     marker_title = f"rollback-test-{uuid4()}"
-    with pytest.raises(Exception):
+    with pytest.raises(APIError) as error:
         client.rpc(
             "create_project",
             {
@@ -261,6 +283,7 @@ def test_invalid_item_rolls_back_entire_create_project():
                 ],
             },
         ).execute()
+    assert error.value.code == _CHECK_VIOLATION
 
     found = client.table("projects").select("id").eq("title", marker_title).execute()
     assert found.data == []
@@ -269,7 +292,7 @@ def test_invalid_item_rolls_back_entire_create_project():
 def test_confirmed_item_without_quote_rejected_by_db():
     client = get_supabase_client()
     marker_title = f"no-quote-test-{uuid4()}"
-    with pytest.raises(Exception):
+    with pytest.raises(APIError) as error:
         client.rpc(
             "create_project",
             {
@@ -292,19 +315,24 @@ def test_confirmed_item_without_quote_rejected_by_db():
                 ],
             },
         ).execute()
+    assert error.value.code == _CHECK_VIOLATION
+
+    found = client.table("projects").select("id").eq("title", marker_title).execute()
+    assert found.data == []
 
 
-def test_publishable_key_blocked_by_rls():
-    pub_key = os.getenv("SUPABASE_PUBLISHABLE_KEY", "").strip()
+def test_publishable_key_has_no_access():
+    pub_key = os.getenv("SUPABASE_TEST_PUBLISHABLE_KEY", "").strip()
     if not pub_key:
-        pytest.skip("SUPABASE_PUBLISHABLE_KEY not set")
+        pytest.skip("SUPABASE_TEST_PUBLISHABLE_KEY not set")
 
-    pub_client = create_client(os.environ["SUPABASE_URL"], pub_key)
+    pub_client = create_client(_TEST_URL, pub_key)
     for table in ("projects", "messages", "items"):
-        res = pub_client.table(table).select("*").limit(1).execute()
-        assert res.data == []
+        with pytest.raises(APIError) as error:
+            pub_client.table(table).select("*").limit(1).execute()
+        assert error.value.code == _PERMISSION_DENIED
 
-    with pytest.raises(Exception):
+    with pytest.raises(APIError) as error:
         pub_client.rpc(
             "create_project",
             {
@@ -318,6 +346,7 @@ def test_publishable_key_blocked_by_rls():
                 "p_items": [],
             },
         ).execute()
+    assert error.value.code == _PERMISSION_DENIED
 
 
 def test_unknown_and_invalid_id_return_none():

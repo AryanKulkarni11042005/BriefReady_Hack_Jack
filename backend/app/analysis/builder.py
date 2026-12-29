@@ -2,6 +2,7 @@ import re
 from datetime import datetime, timezone
 
 from app.models import (
+    MAX_ANALYSIS_QUESTIONS,
     Brief,
     BriefLine,
     BriefSection,
@@ -119,7 +120,7 @@ def build_project(
                 source_item_id=id_map[q.source_item_id],
             )
         )
-        if len(renumbered_questions) == 8:
+        if len(renumbered_questions) == MAX_ANALYSIS_QUESTIONS:
             break
 
     sections: list[BriefSection] = []

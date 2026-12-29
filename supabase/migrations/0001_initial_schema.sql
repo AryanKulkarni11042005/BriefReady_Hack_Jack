@@ -1,6 +1,21 @@
 -- BriefReady initial schema: tables, constraints, RLS, and transactional create_project RPC
+-- For a new, empty Supabase project only. If anything below fails, nothing is kept.
 
-create table if not exists public.projects (
+begin;
+
+do $$
+begin
+    if to_regclass('public.projects') is not null
+        or to_regclass('public.messages') is not null
+        or to_regclass('public.items') is not null
+        or to_regprocedure('public.set_updated_at()') is not null
+    then
+        raise exception 'BriefReady migration stopped: projects, messages, items or set_updated_at() already exists in schema public. Nothing was changed.';
+    end if;
+end;
+$$;
+
+create table public.projects (
     id uuid primary key default gen_random_uuid(),
     title text not null,
     brief jsonb not null,
@@ -12,7 +27,7 @@ create table if not exists public.projects (
     updated_at timestamptz not null default now()
 );
 
-create table if not exists public.messages (
+create table public.messages (
     id uuid primary key default gen_random_uuid(),
     project_id uuid not null references public.projects(id) on delete cascade,
     position integer not null check (position >= 1),
@@ -21,7 +36,7 @@ create table if not exists public.messages (
     unique (project_id, position)
 );
 
-create table if not exists public.items (
+create table public.items (
     project_id uuid not null references public.projects(id) on delete cascade,
     item_id text not null,
     message_id uuid not null references public.messages(id) on delete cascade,
@@ -43,10 +58,10 @@ create table if not exists public.items (
     )
 );
 
-create index if not exists idx_items_message_id on public.items(message_id);
-create index if not exists idx_items_project_position on public.items(project_id, position);
+create index idx_items_message_id on public.items(message_id);
+create index idx_items_project_position on public.items(project_id, position);
 
-create or replace function public.set_updated_at()
+create function public.set_updated_at()
 returns trigger
 language plpgsql
 set search_path = ''
@@ -57,7 +72,6 @@ begin
 end;
 $$;
 
-drop trigger if exists trg_projects_updated_at on public.projects;
 create trigger trg_projects_updated_at
 before update on public.projects
 for each row
@@ -68,8 +82,14 @@ alter table public.projects enable row level security;
 alter table public.messages enable row level security;
 alter table public.items enable row level security;
 
+-- Table access: only the backend's secret key (service_role)
+revoke all on table public.projects, public.messages, public.items
+from public, anon, authenticated, service_role;
+grant select, insert, update, delete on table public.projects, public.messages, public.items
+to service_role;
+
 -- Step 3: Atomic create_project RPC
-create or replace function public.create_project(
+create function public.create_project(
     p_title text,
     p_original_text text,
     p_brief jsonb,
@@ -134,3 +154,5 @@ revoke all on function public.create_project(text, text, jsonb, jsonb, jsonb, js
 revoke all on function public.create_project(text, text, jsonb, jsonb, jsonb, jsonb, jsonb, jsonb) from anon;
 revoke all on function public.create_project(text, text, jsonb, jsonb, jsonb, jsonb, jsonb, jsonb) from authenticated;
 grant execute on function public.create_project(text, text, jsonb, jsonb, jsonb, jsonb, jsonb, jsonb) to service_role;
+
+commit;

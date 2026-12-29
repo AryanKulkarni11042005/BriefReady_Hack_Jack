@@ -4,9 +4,9 @@ from typing import Any
 from fastapi import APIRouter, Request, Response, status
 
 from app.analysis.builder import build_project
-from app.analysis.gemini import AIBusyError, AIFailedError, analyse_with_gemini
-from app.analysis.quotes import verify_quotes
-from app.analysis.vague import detect_vague_terms
+from app.analysis.common import AIBusyError, AIFailedError
+from app.analysis.provider import analyse
+from app.analysis.vague import clarify_vague_items
 from app.config import Settings, get_settings
 from app.models import (
     AnalyseRequest,
@@ -41,10 +41,13 @@ def _get_repo(settings: Settings):
     return db_repository, db_errors.DatabaseError
 
 
-def _run_analysis(
-    message: str, settings: Settings, gemini_client: Any | None = None
+def run_analysis(
+    message: str,
+    settings: Settings,
+    gemini_client: Any | None = None,
+    groq_client: Any | None = None,
 ) -> Project:
-    analysis = analyse_with_gemini(message, settings, client=gemini_client)
+    analysis = analyse(message, settings, gemini_client, groq_client)
     if not analysis.items:
         raise AppError(
             422,
@@ -52,34 +55,15 @@ def _run_analysis(
             "This message does not appear to contain project requirements.",
         )
 
-    verified_items, verified_questions = verify_quotes(
+    vague_terms, items, questions = clarify_vague_items(
         message, analysis.items, analysis.questions
     )
-    if not verified_items:
-        analysis = analyse_with_gemini(message, settings, client=gemini_client)
-        if not analysis.items:
-            raise AppError(
-                status.HTTP_502_BAD_GATEWAY,
-                ErrorCode.AI_FAILED,
-                "Could not verify any requirements from the AI response.",
-            )
-        verified_items, verified_questions = verify_quotes(
-            message, analysis.items, analysis.questions
-        )
-        if not verified_items:
-            raise AppError(
-                status.HTTP_502_BAD_GATEWAY,
-                ErrorCode.AI_FAILED,
-                "Could not verify any requirements from the AI response.",
-            )
-
-    vague_terms, all_items = detect_vague_terms(message, verified_items)
     return build_project(
         original_message=message,
         ai_title=analysis.title,
-        items=all_items,
+        items=items,
         vague_terms=vague_terms,
-        questions=verified_questions,
+        questions=questions,
     )
 
 
@@ -92,9 +76,10 @@ def health() -> HealthResponse:
 def analyse_project(payload: AnalyseRequest, request: Request) -> Project:
     settings = getattr(request.app.state, "settings", None) or get_settings()
     gemini_client = getattr(request.app.state, "gemini_client", None)
+    groq_client = getattr(request.app.state, "groq_client", None)
 
     try:
-        project = _run_analysis(payload.message, settings, gemini_client=gemini_client)
+        project = run_analysis(payload.message, settings, gemini_client, groq_client)
     except AIBusyError as exc:
         raise AppError(
             status.HTTP_503_SERVICE_UNAVAILABLE,
@@ -108,15 +93,12 @@ def analyse_project(payload: AnalyseRequest, request: Request) -> Project:
             "The AI service failed to analyse the message. Please try again.",
         ) from exc
 
-    repo, db_error_cls = _get_repo(settings)
     try:
+        repo, _ = _get_repo(settings)
         return repo.create_project(project)
-    except db_error_cls:
-        logger.warning("Database save failed; returning unsaved project")
-        return project
     except Exception as exc:
         logger.warning(
-            "Unexpected save error (%s); returning unsaved project", type(exc).__name__
+            "Save failed (%s); returning unsaved project", type(exc).__name__
         )
         return project
 

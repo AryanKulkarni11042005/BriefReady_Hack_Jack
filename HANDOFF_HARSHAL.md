@@ -9,7 +9,7 @@ All backend files outside `backend/app/db/` are complete and pushed on branch `a
 | File | What it does |
 |---|---|
 | `backend/app/models.py` | All Section 5 Pydantic models, `ItemStatus`, `ItemCategory`, and `ErrorCode` enums, `Item` quote validator, `AnalyseRequest` (trimmed, 1–10,000 chars), `Project` (non-null UTC timestamps, max 8 unique-priority questions), `ProjectPatch` (`extra="forbid"`, rejects explicit `null`s), `ErrorResponse`, `HealthResponse`. |
-| `backend/app/config.py` | Loads `GEMINI_API_KEY`, `GEMINI_MODEL` (no hardcoded fallback), `ALLOWED_ORIGINS`, `USE_FAKE_DB` from env (`.env` in `backend/` or repo root). |
+| `backend/app/config.py` | Loads `GEMINI_API_KEY`, `GEMINI_MODEL` (no hardcoded fallback), `ALLOWED_ORIGINS`, `USE_FAKE_DB` from env (`.env` in `backend/` or repo root). Startup fails if `USE_FAKE_DB` is missing or not true/false, or if it is `false` and `SUPABASE_URL` or `SUPABASE_SECRET_KEY` is missing. |
 | `backend/app/fake_repository.py` | Thread-safe in-memory version of the 4 Section 7 functions + `DatabaseError` (used when `USE_FAKE_DB=true`). |
 | `backend/app/rate_limit.py` | Thread-safe 10 req/min/IP sliding-window limiter (`True-Client-IP` → first `X-Forwarded-For` → `request.client.host`). |
 | `backend/app/main.py` | FastAPI app, `ALLOWED_ORIGINS` CORS, rate-limit middleware (inside CORS so `429` still includes CORS headers), and error handlers returning `{ "error": { "code", "message" } }` for every error. |
@@ -19,14 +19,14 @@ All backend files outside `backend/app/db/` are complete and pushed on branch `a
 | `backend/app/analysis/quotes.py` | Normalizes case, whitespace, and curly/straight quotes & apostrophes; replaces with exact original slice; removes unmatched items and any question pointing to a removed, missing, or `confirmed` item; logs removals without logging message text. |
 | `backend/app/analysis/vague.py` | Whole-word, case-insensitive check over the fixed vague-word list; adds `unclear`/`other` items with collision-free IDs for unquoted terms. |
 | `backend/app/analysis/builder.py` | Deterministic brief, confirmed deliverable/feature checklist, long/short + all-clear mail drafts, checked title fallback, `i1`/`c1`/`q1` IDs, renumbered priorities, and UTC timestamps. |
-| `backend/tests/test_api.py` | 14 pytest tests using a fake Gemini client (no live API calls). |
+| `backend/tests/test_api.py` | 20 pytest tests using a fake Gemini client and the in-memory database (no live calls). |
 | `scripts/run_cases.py` | Manual script that runs every `*.json` file in `backend/tests/cases/` against the real Gemini API (UTF-8 output enabled for `₹`, Hindi, emoji). |
 | `backend/requirements.txt` | `fastapi`, `uvicorn`, `pydantic`, `python-dotenv`, `google-genai`, `pytest`, `httpx`. |
-| `backend/.env.example` | Template for Aditya's 4 env vars. |
+| `backend/.env.example` | Template for the Gemini, CORS, Supabase and database test env vars. |
 | `.gitignore` | Ignores `.env` and `.env.*` (keeps `.env.example`), Python/Node caches, IDE files. |
 
 ### Verified so far
-- `cd backend && python -m pytest -v` → **14 passed** (1 harmless `anyio` deprecation warning for pytest 10).
+- `cd backend && python -m pytest tests/test_api.py -v` → **20 passed**.
 - `ruff check backend scripts` → **All checks passed**.
 - `google-genai` schema conversion on `GeminiOutput` → `required: ['title', 'items', 'questions']`.
 - **Not yet tested:** live Gemini call (add `GEMINI_MODEL` to `.env` first) and real Supabase DB (`USE_FAKE_DB=false`, waiting on your `backend/app/db/`).
@@ -65,7 +65,7 @@ Behavior required by the API:
 - **`update_project(project_id, patch)`**: use `patch.model_dump(exclude_unset=True)` (explicit `null`s and evidence fields `original_message`, `items`, `vague_terms` are already rejected by `ProjectPatch`). Update only sent fields, bump `updated_at`, and return the full `Project`, or `None` if not found / invalid UUID.
 - **`delete_project(project_id)`**: return `True` if deleted, `False` if not found / invalid UUID. Cascade delete its `messages` and `items`.
 - **Errors**: raise `DatabaseError` (with no keys or internal details in the message) if Supabase cannot be reached or fails.
-  - On `POST /projects/analyse`, `routes.py` catches `DatabaseError` and still returns `200` with `id: null, saved: false`.
+  - On `POST /projects/analyse`, `routes.py` catches any save failure, including a failed `app.db` import, and still returns `200` with `id: null, saved: false`.
   - On `GET`/`PATCH`/`DELETE`, `routes.py` catches `DatabaseError` and returns `500 SERVER_ERROR`.
 
 ### Enum / check constraints to mirror in SQL
@@ -80,13 +80,13 @@ Behavior required by the API:
 
 1. **Pull Aditya's branch `aditya`** (or `main` once merged).
 2. **Don't edit Aditya's files** (`models.py`, `routes.py`, `main.py`, `config.py`, `fake_repository.py`, `rate_limit.py`, `analysis/`). One exception: add `supabase` to `backend/requirements.txt` (or coordinate with Aditya) when you add `client.py`.
-3. **Add `SUPABASE_URL=` and `SUPABASE_SECRET_KEY=`** to `backend/.env.example` (never commit `.env`).
+3. **Copy the variables from `backend/.env.example`** into `backend/.env` and fill them in (never commit `.env`). BriefReady uses Supabase only; there is no local Postgres or Redis.
 4. **Follow [Database_Prompt.md](Database_Prompt.md) steps 1–5:**
-   - `supabase/migrations/` — `projects`, `messages`, `items` tables, constraints, FK indexes, `updated_at` trigger.
-   - Enable RLS on all 3 tables with no policies (secret key only).
+   - `supabase/migrations/` — `projects`, `messages`, `items` tables, constraints, FK indexes, `updated_at` trigger. The file is for a new, empty Supabase project: it stops without changing anything if a table or `set_updated_at()` already exists. Don't run it again on a project that already has the tables.
+   - Enable RLS on all 3 tables with no policies. Grant select, insert, update and delete to `service_role` only; `anon` and `authenticated` get nothing.
    - Add Postgres `create_project` RPC function (single transaction); revoke execute from `public`, `anon`, `authenticated`.
    - Implement `backend/app/db/{client,errors,repository}.py`.
-   - Add integration tests in `backend/tests/db/` against a **test** Supabase project (skip cleanly if env vars aren't set).
+   - Add integration tests in `backend/tests/db/` against a separate **test** Supabase project, using `SUPABASE_TEST_URL`, `SUPABASE_TEST_SECRET_KEY` and `SUPABASE_TEST_PUBLISHABLE_KEY`. They skip if the test URL or secret key isn't set, and refuse to run if the test URL is the same project as `SUPABASE_URL`.
 5. **Test end-to-end with `USE_FAKE_DB=false`:**
    ```powershell
    cd backend
@@ -119,14 +119,14 @@ Behavior required by the API:
      ```
      (`--proxy-headers` and `--forwarded-allow-ips="*"` are required so rate limiting sees each user's real IP behind Render's proxy.)
    - **Health Check Path:** `/health` (expects `200` `{"status": "ok"}`)
-   - **Environment Variables:** `GEMINI_API_KEY`, `GEMINI_MODEL`, `ALLOWED_ORIGINS` (Aryan's Vercel URL, comma-separated if multiple), `USE_FAKE_DB=false`, `SUPABASE_URL`, `SUPABASE_SECRET_KEY`.
+   - **Environment Variables:** `GEMINI_API_KEY`, `GEMINI_MODEL`, `ALLOWED_ORIGINS` (Aryan's Vercel URL, comma-separated if multiple), `USE_FAKE_DB=false`, `SUPABASE_URL`, `SUPABASE_SECRET_KEY`. The app won't start if one of the last three is missing. Don't add the `SUPABASE_TEST_*` variables here.
    - **Confirm DB connection on live URL:** `POST /projects/analyse` with the restaurant example returns `saved: true` and a UUID, and `GET /projects/{id}` still returns it after a moment.
 
 ## 4. Quick reminders
 - Run Aditya's unit tests any time without touching Supabase or Gemini:
   ```powershell
   cd backend
-  python -m pytest -v
+  python -m pytest tests/test_api.py -v
   ```
 - Never commit `.env` or paste keys into logs or error messages.
 - Don't commit a `service_role` key — use the new `sb_secret_...` secret key.
