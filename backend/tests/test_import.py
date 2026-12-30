@@ -495,4 +495,4 @@ def test_import_rate_limit_and_no_content_logging(caplog):
 
 
 def test_importers_registry_has_expected_sources():
-    assert set(IMPORTERS) == {ImportSource.PDF, ImportSource.TXT, ImportSource.EML}
+    assert set(IMPORTERS) == set(ImportSource)

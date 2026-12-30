@@ -127,6 +127,8 @@ async def import_endpoint(
             filename,
             settings.import_timeout_seconds,
             max_pdf_pages=settings.max_pdf_pages,
+            settings=settings,
+            groq_client=getattr(request.app.state, "groq_client", None),
         )
     except FileImportError as exc:
         raise AppError(exc.status_code, exc.code, exc.message) from exc

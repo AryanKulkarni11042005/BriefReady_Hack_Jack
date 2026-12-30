@@ -270,6 +270,12 @@ export function AuthScreen() {
               <p className="text-xs font-medium tracking-wide text-muted uppercase">
                 Quick access
               </p>
+              {!isConfigured && (
+                <p className="text-sm text-danger">
+                  Judge and email login are off, because the Supabase address or
+                  key is missing. You can still continue as a guest.
+                </p>
+              )}
 
               <div className="space-y-1.5">
                 <Button
