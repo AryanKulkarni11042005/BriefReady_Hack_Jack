@@ -73,6 +73,14 @@ export type ProjectPatch = Partial<
   Pick<Project, "title" | "brief" | "checklist" | "questions" | "mail_draft">
 >;
 
+export type ImportSource = "pdf" | "txt" | "eml";
+
+export type ImportResponse = {
+  text: string;
+  source: ImportSource;
+  warning: string | null;
+};
+
 export type ErrorCode =
   | "EMPTY_MESSAGE"
   | "MESSAGE_TOO_LONG"
@@ -82,4 +90,12 @@ export type ErrorCode =
   | "RATE_LIMITED"
   | "AI_FAILED"
   | "AI_BUSY"
-  | "SERVER_ERROR";
+  | "SERVER_ERROR"
+  | "FILE_TOO_LARGE"
+  | "EMPTY_FILE"
+  | "UNSUPPORTED_FILE_TYPE"
+  | "PASSWORD_PROTECTED_PDF"
+  | "SCANNED_PDF"
+  | "CORRUPT_FILE"
+  | "TOO_MANY_PAGES"
+  | "IMPORT_TIMEOUT";

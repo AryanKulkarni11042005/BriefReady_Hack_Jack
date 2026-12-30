@@ -48,6 +48,9 @@ class Settings:
     gemini_timeout_seconds: float = 13.0
     groq_timeout_seconds: float = 12.0
     rate_limit_per_minute: int = 10
+    max_upload_bytes: int = 10 * 1024 * 1024
+    max_pdf_pages: int = 20
+    import_timeout_seconds: float = 10.0
 
     @property
     def groq_enabled(self) -> bool:

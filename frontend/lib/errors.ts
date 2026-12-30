@@ -16,6 +16,16 @@ export const errorMessages: Record<AppErrorCode, string> = {
   AI_FAILED: "The AI couldn't analyse this message. Please try again.",
   AI_BUSY: "The AI service is busy. Wait a minute, then try again.",
   SERVER_ERROR: "Something went wrong on our side. Please try again.",
+  FILE_TOO_LARGE: "This file is over 10 MB. Upload a smaller file.",
+  EMPTY_FILE: "This file has no readable text.",
+  UNSUPPORTED_FILE_TYPE: "Upload a valid .pdf, .txt, or .eml file.",
+  PASSWORD_PROTECTED_PDF:
+    "This PDF is password-protected. Remove the password and try again.",
+  SCANNED_PDF:
+    "This PDF has no selectable text. It may be scanned — paste the text instead.",
+  CORRUPT_FILE: "This file appears damaged or unreadable.",
+  TOO_MANY_PAGES: "This PDF has more than 20 pages. Upload only the key pages.",
+  IMPORT_TIMEOUT: "Reading this file took too long. Try a smaller file.",
   NETWORK:
     "We couldn't reach BriefReady, or it took too long to answer. Check your connection and try again.",
 };

@@ -33,6 +33,26 @@ class ErrorCode(str, Enum):
     AI_FAILED = "AI_FAILED"
     AI_BUSY = "AI_BUSY"
     SERVER_ERROR = "SERVER_ERROR"
+    FILE_TOO_LARGE = "FILE_TOO_LARGE"
+    EMPTY_FILE = "EMPTY_FILE"
+    UNSUPPORTED_FILE_TYPE = "UNSUPPORTED_FILE_TYPE"
+    PASSWORD_PROTECTED_PDF = "PASSWORD_PROTECTED_PDF"
+    SCANNED_PDF = "SCANNED_PDF"
+    CORRUPT_FILE = "CORRUPT_FILE"
+    TOO_MANY_PAGES = "TOO_MANY_PAGES"
+    IMPORT_TIMEOUT = "IMPORT_TIMEOUT"
+
+
+class ImportSource(str, Enum):
+    PDF = "pdf"
+    TXT = "txt"
+    EML = "eml"
+
+
+class ImportResponse(BaseModel):
+    text: str
+    source: ImportSource
+    warning: str | None = None
 
 
 class HealthResponse(BaseModel):
