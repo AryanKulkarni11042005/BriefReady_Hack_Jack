@@ -11,6 +11,7 @@ BriefReady is for freelancers who get requests like this. It helps them see what
 ## What it does
 
 - Sorts a client's message into Confirmed, Unclear and Missing points
+- Imports client requirements from `.pdf` (text PDFs), `.txt`, or `.eml` files via `POST /import` so you can check the text before analysing
 - Shows the client's exact words for every Confirmed and Unclear point, highlighted in the original message
 - Builds a brief and a checklist that you can edit
 - Suggests questions for the client, most important first
@@ -57,7 +58,7 @@ This proves that the client wrote those words. It does not prove that the words 
 ## APIs, AI models, tools and libraries
 
 - **AI:** Google Gemini API, with the Groq API as a backup. The models are set with `GEMINI_MODEL` and `GROQ_MODEL`.
-- **Backend:** Python, FastAPI, Uvicorn, Pydantic, python-dotenv, httpx, and the official `google-genai`, `groq` and `supabase` libraries
+- **Backend:** Python, FastAPI, Uvicorn, Pydantic, python-dotenv, httpx, pypdf, python-multipart, and the official `google-genai`, `groq` and `supabase` libraries
 - **Frontend:** Next.js, React, TypeScript, Tailwind CSS
 - **Database:** Supabase (PostgreSQL)
 - **Testing and checks:** pytest, ESLint
@@ -183,7 +184,7 @@ python scripts/run_cases.py
 
 Results on 30 December 2026:
 
-- Backend: 62 tests passed. The 8 database tests were skipped, because we have no test project set up yet.
+- Backend: 93 tests passed (including 30 file-import tests). The 8 database tests were skipped, because we have no test project set up yet.
 - Frontend: lint, type check and build passed.
 - In Chrome, with the real backend: we analysed a bakery example, edited the title, a brief line, a question and the message, and everything was still there after a refresh. Deleting the project worked too.
 - We also gave Gemini a wrong key on purpose, and Groq answered instead.
@@ -193,6 +194,7 @@ Results on 30 December 2026:
 - There is no login. Anyone with a project's link can open, edit and delete it.
 - AI answers can vary. The same message can give slightly different points each time, so always review the result.
 - The quote check can't tell whether the AI understood a quote correctly.
+- File import (`POST /import`) accepts text-based `.pdf` (up to 20 pages), `.txt` (UTF-8, UTF-16, Windows-1252), and `.eml` (plain text or HTML fallback without scripts/links; attachments ignored; trailing quoted replies stripped with a warning) up to 10 MB and 10,000 characters. Scanned/image-only PDFs and password-protected PDFs are rejected with clear errors. Uploaded files are never stored, logged, or analysed automatically; voice notes can plug into the same `backend/app/importers/` registry later.
 - The vague word list is fixed and in English.
 - Messages are sent to Google Gemini or Groq, so don't paste private details.
 - An analysis can take up to about 45 seconds if the backup is needed.

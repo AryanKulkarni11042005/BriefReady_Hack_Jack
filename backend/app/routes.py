@@ -2,16 +2,20 @@ import logging
 from typing import Any
 
 from fastapi import APIRouter, Request, Response, status
+from starlette.datastructures import UploadFile
 
 from app.analysis.builder import build_project
 from app.analysis.common import AIBusyError, AIFailedError
 from app.analysis.provider import analyse
 from app.analysis.vague import clarify_vague_items
 from app.config import Settings, get_settings
+from app.importers import ImportError as FileImportError
+from app.importers import run_import_async
 from app.models import (
     AnalyseRequest,
     ErrorCode,
     HealthResponse,
+    ImportResponse,
     Project,
     ProjectPatch,
 )
@@ -19,6 +23,8 @@ from app.models import (
 logger = logging.getLogger(__name__)
 
 router = APIRouter()
+
+_UPLOAD_CHUNK_BYTES = 64 * 1024
 
 
 class AppError(Exception):
@@ -71,6 +77,59 @@ def run_analysis(
 @router.get("/health", response_model=HealthResponse)
 def health() -> HealthResponse:
     return HealthResponse(status="ok")
+
+
+@router.post("/import", response_model=ImportResponse)
+async def import_endpoint(request: Request) -> ImportResponse:
+    settings = getattr(request.app.state, "settings", None) or get_settings()
+    form = await request.form()
+    try:
+        files = [
+            value
+            for _key, value in form.multi_items()
+            if isinstance(value, UploadFile)
+        ]
+        if len(files) != 1:
+            raise AppError(
+                status.HTTP_400_BAD_REQUEST,
+                ErrorCode.INVALID_REQUEST,
+                "Please upload exactly one file.",
+            )
+        upload = files[0]
+        chunks: list[bytes] = []
+        total = 0
+        while True:
+            chunk = await upload.read(_UPLOAD_CHUNK_BYTES)
+            if not chunk:
+                break
+            total += len(chunk)
+            if total > settings.max_upload_bytes:
+                raise AppError(
+                    413,
+                    ErrorCode.FILE_TOO_LARGE,
+                    "File must be 10 MB or smaller.",
+                )
+            chunks.append(chunk)
+        filename = upload.filename
+    finally:
+        await form.close()
+
+    data = b"".join(chunks)
+    try:
+        result = await run_import_async(
+            data,
+            filename,
+            settings.import_timeout_seconds,
+            max_pdf_pages=settings.max_pdf_pages,
+        )
+    except FileImportError as exc:
+        raise AppError(exc.status_code, exc.code, exc.message) from exc
+
+    return ImportResponse(
+        text=result.text,
+        source=result.source,
+        warning=result.warning,
+    )
 
 
 @router.post("/projects/analyse", response_model=Project)

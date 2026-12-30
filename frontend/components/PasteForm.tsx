@@ -1,5 +1,7 @@
+import { useRef, useState } from "react";
+import { getErrorCode, importFile } from "@/lib/api";
 import { focusSoon } from "@/lib/dom";
-import { fillExample, replacedDraft } from "@/lib/draft";
+import { draft, fillExample, replacedDraft } from "@/lib/draft";
 import { errorMessages, type AppErrorCode } from "@/lib/errors";
 import { examples } from "@/lib/examples";
 import { useIsWaking } from "@/lib/server";
@@ -8,6 +10,7 @@ import { Button } from "./Button";
 import { messageHeading, messageText, pageWidth } from "./messageStyles";
 
 export const MAX_LENGTH = 10_000;
+const MAX_FILE_BYTES = 10 * 1024 * 1024;
 
 // Sending the same text again can't help with these.
 const needsNewText: AppErrorCode[] = [
@@ -38,17 +41,58 @@ export function PasteForm({
   const { isTyping, shown, startTyping } = useTyping(message);
   const length = [...shown.trim()].length;
   const isTooLong = length > MAX_LENGTH;
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const [isImporting, setIsImporting] = useState(false);
+  const [importError, setImportError] = useState<AppErrorCode | null>(null);
+  const [importWarning, setImportWarning] = useState<string | null>(null);
+  const isBusy = stage !== null || isImporting;
 
   function changeMessage(text: string) {
     replacedDraft.write("");
+    setImportError(null);
+    setImportWarning(null);
     onChange(text);
   }
 
   function handleExample(example: string) {
+    setImportError(null);
+    setImportWarning(null);
     fillExample(example);
     onChange(example);
     startTyping();
     focusSoon("message");
+  }
+
+  async function handleFileSelect(event: React.ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0];
+    event.target.value = "";
+    if (!file) return;
+
+    setImportError(null);
+    setImportWarning(null);
+    if (file.size === 0) {
+      setImportError("EMPTY_FILE");
+      return;
+    }
+    if (file.size > MAX_FILE_BYTES) {
+      setImportError("FILE_TOO_LARGE");
+      return;
+    }
+
+    setIsImporting(true);
+    try {
+      const result = await importFile(file);
+      const current = draft.read();
+      if (current.trim()) replacedDraft.write(current);
+      else replacedDraft.write("");
+      onChange(result.text);
+      setImportWarning(result.warning);
+      focusSoon("message");
+    } catch (caught) {
+      setImportError(getErrorCode(caught));
+    } finally {
+      setIsImporting(false);
+    }
   }
 
   return (
@@ -57,14 +101,15 @@ export function PasteForm({
         What did your client ask for?
       </h1>
       <p className="rise mt-3 text-muted [animation-delay:60ms]">
-        Paste their message to see what is confirmed, unclear and missing.
+        Paste their message or upload a .pdf, .txt, or .eml file to see what is
+        confirmed, unclear and missing.
       </p>
 
       <form
         className="rise mt-8 [animation-delay:140ms]"
         onSubmit={(event) => {
           event.preventDefault();
-          if (!stage) onAnalyse();
+          if (!isBusy) onAnalyse();
         }}
       >
         <div
@@ -81,7 +126,7 @@ export function PasteForm({
             id="message"
             value={shown}
             onChange={(event) => changeMessage(event.target.value)}
-            readOnly={isReading || isTyping}
+            readOnly={isReading || isTyping || isImporting}
             rows={6}
             aria-describedby="message-count message-privacy"
             aria-invalid={isTooLong || error === "EMPTY_MESSAGE"}
@@ -95,9 +140,25 @@ export function PasteForm({
               {length.toLocaleString("en")} / 10,000 characters
               {isTooLong && " (too long)"}
             </p>
-            <Button type="submit" look="primary" disabled={stage !== null}>
-              Analyse
-            </Button>
+            <div className="flex flex-wrap items-center gap-2">
+              <input
+                ref={fileInputRef}
+                type="file"
+                accept=".pdf,.txt,.eml"
+                onChange={handleFileSelect}
+                className="hidden"
+                aria-label="Upload a .pdf, .txt, or .eml file"
+              />
+              <Button
+                disabled={isBusy}
+                onClick={() => fileInputRef.current?.click()}
+              >
+                {isImporting ? "Reading file..." : "Upload file"}
+              </Button>
+              <Button type="submit" look="primary" disabled={isBusy}>
+                Analyse
+              </Button>
+            </div>
           </div>
         </div>
         <p id="message-privacy" className="mt-3 text-sm text-muted">
@@ -106,12 +167,24 @@ export function PasteForm({
         </p>
 
         <p role="status" className="mt-4 font-medium text-ink empty:hidden">
+          {isImporting && "Reading the file..."}
           {isReading && "Reading the message. This can take up to 45 seconds."}
           {stage === "queued" &&
             isWaking &&
             "Your message will be sent as soon as the server is awake."}
+          {!isImporting &&
+            !isReading &&
+            !(stage === "queued" && isWaking) &&
+            importWarning}
         </p>
         <div role="alert">
+          {importError && (
+            <div className="mt-4 rounded-lg border border-danger p-4">
+              <p className="font-medium text-danger">
+                {errorMessages[importError]}
+              </p>
+            </div>
+          )}
           {error && (
             <div className="mt-4 rounded-lg border border-danger p-4">
               <p className="font-medium text-danger">{errorMessages[error]}</p>
@@ -141,7 +214,7 @@ export function PasteForm({
           {examples.map(({ name, message: example }) => (
             <Button
               key={name}
-              disabled={isReading}
+              disabled={isBusy}
               onClick={() => handleExample(example)}
             >
               {name}
@@ -150,7 +223,7 @@ export function PasteForm({
           {replacedText && (
             <Button
               look="quiet"
-              disabled={isReading}
+              disabled={isBusy}
               onClick={() => changeMessage(replacedText)}
             >
               Bring my text back

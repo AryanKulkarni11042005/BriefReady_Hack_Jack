@@ -1,6 +1,6 @@
 import { errorMessages, type AppErrorCode } from "./errors";
 import { exampleProject } from "./exampleProject";
-import type { Project, ProjectPatch } from "./types";
+import type { ImportResponse, Project, ProjectPatch } from "./types";
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL?.replace(/\/+$/, "");
 // The backend can take about 40 seconds when it has to switch to the backup AI.
@@ -98,4 +98,42 @@ export function updateProject(id: string, patch: ProjectPatch) {
 
 export async function deleteProject(id: string): Promise<void> {
   if (!usesFakeData) await request<void>("DELETE", projectPath(id));
+}
+
+export async function importFile(file: File): Promise<ImportResponse> {
+  if (usesFakeData) {
+    return {
+      text: exampleProject.original_message,
+      source: "txt",
+      warning: "Example mode is on, so the sample message was loaded instead.",
+    };
+  }
+  if (!API_URL) {
+    console.error("NEXT_PUBLIC_API_URL is not set. See frontend/.env.example.");
+    throw new ApiError("NETWORK");
+  }
+
+  const form = new FormData();
+  form.append("file", file);
+  let response: Response;
+  let text: string;
+  try {
+    response = await fetch(`${API_URL}/import`, {
+      method: "POST",
+      body: form,
+      signal: AbortSignal.timeout(TIMEOUT_MS),
+    });
+    text = await response.text();
+  } catch {
+    throw new ApiError("NETWORK");
+  }
+
+  let reply: unknown;
+  try {
+    reply = JSON.parse(text);
+  } catch {
+    throw new ApiError("SERVER_ERROR");
+  }
+  if (!response.ok) throw new ApiError(readErrorCode(reply));
+  return reply as ImportResponse;
 }
