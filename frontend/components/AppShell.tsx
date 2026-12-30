@@ -14,9 +14,11 @@ export function AppShell({ children }: { children: ReactNode }) {
           : "lg:grid lg:grid-cols-[minmax(0,1fr)]"
       }
     >
-      {sidebarOpen ? (
+      {/* Collapsing is only for wide screens: small ones keep the menu bar. */}
+      <div className={sidebarOpen ? "contents" : "lg:hidden"}>
         <Sidebar onCollapse={() => setSidebarOpen(false)} />
-      ) : (
+      </div>
+      {!sidebarOpen && (
         <button
           type="button"
           onClick={() => setSidebarOpen(true)}

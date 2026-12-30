@@ -8,7 +8,12 @@ import { examples } from "@/lib/examples";
 import { useIsWaking } from "@/lib/server";
 import { useTyping } from "@/lib/typing";
 import { Button } from "./Button";
-import { messageHeading, messageText, pageWidth } from "./messageStyles";
+import {
+  messageBox,
+  messageHeading,
+  messageText,
+  pageWidth,
+} from "./messageStyles";
 import { FILL_EXAMPLE_EVENT } from "./Sidebar";
 
 export const MAX_LENGTH = 10_000;
@@ -144,7 +149,7 @@ export function PasteForm({
       >
         <div
           id="message-box"
-          className="rounded-2xl border border-field bg-card p-4 transition-colors duration-150 focus-within:border-ink"
+          className={`rounded-2xl border border-field bg-card transition-colors duration-150 focus-within:border-ink ${messageBox}`}
         >
           <label
             htmlFor="message"
@@ -157,10 +162,10 @@ export function PasteForm({
             value={shown}
             onChange={(event) => changeMessage(event.target.value)}
             readOnly={isReading || isTyping || isImporting}
-            rows={6}
+            rows={3}
             aria-describedby="message-count message-privacy"
             aria-invalid={isTooLong || error === "EMPTY_MESSAGE"}
-            className={`block field-sizing-content max-h-[50vh] min-h-52 w-full resize-none outline-none! ${messageText}`}
+            className={`block field-sizing-content max-h-[40vh] min-h-21 w-full resize-none outline-none! ${messageText}`}
           />
           <div className="mt-2 flex flex-wrap items-center justify-between gap-3">
             <p

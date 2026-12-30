@@ -100,7 +100,52 @@ body {
   animation: swell 700ms ease-in-out;
 }
 
+/* The menu slides in from the left on small screens. */
+.drawer,
+.drawer::backdrop {
+  transition:
+    translate 250ms ease-out,
+    opacity 250ms ease-out,
+    display 250ms allow-discrete,
+    overlay 250ms allow-discrete;
+}
+
+.drawer {
+  translate: -100%;
+}
+
+.drawer::backdrop {
+  background: rgb(0 0 0 / 0.5);
+  opacity: 0;
+}
+
+.drawer[open] {
+  translate: 0;
+}
+
+.drawer[open]::backdrop {
+  opacity: 1;
+}
+
+@starting-style {
+  .drawer[open] {
+    translate: -100%;
+  }
+
+  .drawer[open]::backdrop {
+    opacity: 0;
+  }
+}
+
+html:has(.drawer[open]) {
+  overflow: hidden;
+}
+
 @media (prefers-reduced-motion: reduce) {
+  .drawer::backdrop {
+    transition: none;
+  }
+
   * {
     animation: none !important;
     transition: none !important;

@@ -1,21 +1,24 @@
 "use client";
 
 import type { Session } from "@supabase/supabase-js";
+import { useRouter } from "next/navigation";
 import {
   createContext,
+  startTransition,
   useCallback,
   useContext,
   useEffect,
   useState,
   type ReactNode,
 } from "react";
-import { notifyProjectsChanged, usesFakeData } from "./api";
+import { createJudgeSample, notifyProjectsChanged, usesFakeData } from "./api";
 import {
   enterGuestMode,
   exitGuestMode,
   getGuestProjects,
   useGuestModeActive,
 } from "./guestStore";
+import { waitForServer } from "./server";
 import { getSupabaseClient } from "./supabase";
 
 export type KnownAccount = {
@@ -215,10 +218,13 @@ function mapAuthError(message: string): string {
 }
 
 export function AuthProvider({ children }: { children: ReactNode }) {
+  const router = useRouter();
   const supabase = getSupabaseClient();
   const guestActive = useGuestModeActive();
   const [session, setSession] = useState<Session | null>(null);
   const [ready, setReady] = useState(() => usesFakeData || supabase === null);
+  // Keeps the login screen up until the judge's sample project is ready.
+  const [isStartingJudge, setIsStartingJudge] = useState(false);
   const [pendingGuestSync, setPendingGuestSync] = useState(false);
 
   const dismissGuestSync = useCallback(() => {
@@ -266,7 +272,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     ? "guest"
     : !ready
       ? "loading"
-      : session
+      : isStartingJudge
+        ? "signed-out"
+        : session
         ? session.user.is_anonymous
           ? "judge"
           : "user"
@@ -282,14 +290,33 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       };
     }
     exitGuestMode();
-    const { data, error } = await supabase.auth.signInAnonymously();
-    if (error || !data.session) {
-      return { error: mapAuthError(error?.message ?? "Could not start judge session.") };
+    setIsStartingJudge(true);
+    try {
+      const { data, error } = await supabase.auth.signInAnonymously();
+      if (error || !data.session) {
+        setIsStartingJudge(false);
+        return { error: mapAuthError(error?.message ?? "Could not start judge session.") };
+      }
+      setSession(data.session);
+      try {
+        await waitForServer();
+        const sample = await createJudgeSample(data.session.access_token);
+        // Together, so the start page never shows in between.
+        startTransition(() => {
+          router.push(`/projects/${sample.id}`);
+          setIsStartingJudge(false);
+        });
+        return { error: null, projectId: sample.id };
+      } catch {
+        // The judge can still use the app, with the example on the start page.
+        setIsStartingJudge(false);
+        return { error: null, projectId: null };
+      }
+    } catch {
+      setIsStartingJudge(false);
+      return { error: "Could not start judge session." };
     }
-    setSession(data.session);
-    notifyProjectsChanged();
-    return { error: null };
-  }, [supabase]);
+  }, [supabase, router]);
 
   const continueAsGuest = useCallback(async (): Promise<AuthResult> => {
     enterGuestMode();

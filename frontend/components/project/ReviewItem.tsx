@@ -67,7 +67,7 @@ export function ReviewItem({
       onMouseLeave={() => onPoint(null)}
       onFocus={() => onPoint(id)}
       onBlur={() => onPoint(null)}
-      className={`scroll-mt-[46vh] scroll-mb-4 transition-colors duration-150 md:scroll-mt-96 ${look} ${isActive ? activeTints[status] : ""}`}
+      className={`scroll-mt-48 scroll-mb-4 transition-colors duration-150 md:scroll-mt-60 ${look} ${isActive ? activeTints[status] : ""}`}
     >
       {status === "missing" && <BoxBorder id={id} isSolid={isFilled} />}
       <button
