@@ -13,6 +13,7 @@ from app.config import Settings
 from app.importers import IMPORTERS
 from app.main import UploadLimitMiddleware, create_app
 from app.models import ImportSource
+from tests.auth_helpers import make_test_verifier, mint_token
 
 
 def _make_pdf_bytes(
@@ -74,9 +75,14 @@ def _make_client(
         import_timeout_seconds=import_timeout_seconds,
     )
     app = create_app(settings)
+    app.state.token_verifier = make_test_verifier()
     app.state.gemini_client = _FailIfCalled()
     app.state.groq_client = _FailIfCalled()
-    return TestClient(app, raise_server_exceptions=False)
+    return TestClient(
+        app,
+        raise_server_exceptions=False,
+        headers={"Authorization": f"Bearer {mint_token()}"},
+    )
 
 
 class _FailIfCalled:

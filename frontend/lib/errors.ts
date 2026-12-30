@@ -26,6 +26,7 @@ export const errorMessages: Record<AppErrorCode, string> = {
   CORRUPT_FILE: "This file appears damaged or unreadable.",
   TOO_MANY_PAGES: "This PDF has more than 20 pages. Upload only the key pages.",
   IMPORT_TIMEOUT: "Reading this file took too long. Try a smaller file.",
+  UNAUTHORIZED: "Your session expired. Sign in again to continue.",
   NETWORK:
     "We couldn't reach BriefReady, or it took too long to answer. Check your connection and try again.",
 };

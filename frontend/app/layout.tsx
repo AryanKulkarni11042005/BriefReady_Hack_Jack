@@ -1,8 +1,10 @@
 import type { Metadata } from "next";
 import { Source_Sans_3, Source_Serif_4 } from "next/font/google";
+import { AppShell } from "@/components/AppShell";
+import { AuthGate } from "@/components/AuthGate";
 import { ServerNotice } from "@/components/ServerNotice";
-import { Sidebar } from "@/components/Sidebar";
 import { appTitle } from "@/lib/about";
+import { AuthProvider } from "@/lib/auth";
 import { themeScript } from "@/lib/themeScript";
 import "./globals.css";
 
@@ -32,13 +34,12 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         >
           Skip to content
         </a>
-        <div className="lg:grid lg:grid-cols-[16rem_minmax(0,1fr)]">
-          <Sidebar />
-          <main id="content" tabIndex={-1} className="@container outline-none">
-            {children}
-          </main>
-        </div>
-        <ServerNotice />
+        <AuthProvider>
+          <AuthGate>
+            <AppShell>{children}</AppShell>
+            <ServerNotice />
+          </AuthGate>
+        </AuthProvider>
       </body>
     </html>
   );
