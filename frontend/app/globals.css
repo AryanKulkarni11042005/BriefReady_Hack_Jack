@@ -36,6 +36,17 @@ html {
   scrollbar-gutter: stable;
 }
 
+@layer base {
+  *,
+  *::before,
+  *::after {
+    transition:
+      background-color 500ms ease,
+      border-color 500ms ease,
+      color 500ms ease;
+  }
+}
+
 body {
   background: var(--color-page);
   color: var(--color-ink);

@@ -13,6 +13,7 @@ from app.config import Settings, get_settings
 from app.fake_repository import DatabaseError, clear_fake_db
 from app.main import create_app
 from app.models import Item, Project, Question
+from tests.auth_helpers import make_test_verifier, mint_token
 
 
 @pytest.fixture(autouse=True)
@@ -71,10 +72,16 @@ def _make_client(
         use_fake_db=True,
     )
     app = create_app(settings)
+    app.state.token_verifier = make_test_verifier()
     fake_gemini = FakeGeminiClient(responses)
     app.state.gemini_client = fake_gemini
     app.state.groq_client = FakeGroqClient(groq_responses or [])
-    return TestClient(app, raise_server_exceptions=False), fake_gemini
+    client = TestClient(
+        app,
+        raise_server_exceptions=False,
+        headers={"Authorization": f"Bearer {mint_token()}"},
+    )
+    return client, fake_gemini
 
 
 def _json_response(payload: dict) -> SimpleNamespace:

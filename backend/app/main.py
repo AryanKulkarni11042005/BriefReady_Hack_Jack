@@ -129,7 +129,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         allow_origins=cfg.allowed_origins,
         allow_credentials=False,
         allow_methods=["GET", "POST", "PATCH", "DELETE", "OPTIONS"],
-        allow_headers=["Content-Type"],
+        allow_headers=["Content-Type", "Authorization"],
     )
 
     @app.exception_handler(AppError)

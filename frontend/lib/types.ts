@@ -53,6 +53,13 @@ export type MailDraft = {
   short: string;
 };
 
+export type ProjectSummary = {
+  id: string;
+  title: string;
+  created_at: string;
+  updated_at: string;
+};
+
 // id is null when the analysis worked but saving failed.
 export type Project = {
   id: string | null;
@@ -98,4 +105,5 @@ export type ErrorCode =
   | "SCANNED_PDF"
   | "CORRUPT_FILE"
   | "TOO_MANY_PAGES"
-  | "IMPORT_TIMEOUT";
+  | "IMPORT_TIMEOUT"
+  | "UNAUTHORIZED";

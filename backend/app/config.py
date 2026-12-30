@@ -40,6 +40,9 @@ class Settings:
         default_factory=lambda: os.getenv("GROQ_API_KEY", "").strip()
     )
     groq_model: str = field(default_factory=lambda: os.getenv("GROQ_MODEL", "").strip())
+    supabase_url: str = field(
+        default_factory=lambda: os.getenv("SUPABASE_URL", "").strip()
+    )
     allowed_origins: list[str] = field(
         default_factory=lambda: _parse_origins(os.getenv("ALLOWED_ORIGINS"))
     )
