@@ -74,8 +74,9 @@ To try the app without a database, skip this step and keep `USE_FAKE_DB=true` in
 To save projects:
 
 1. Create a new, empty Supabase project.
-2. Open its SQL Editor, paste in `supabase/migrations/0001_initial_schema.sql` and run it once.
-3. Copy the project's URL and secret key for step 2. Use the new kind of secret key, which starts with `sb_secret_`.
+2. Open its SQL Editor, paste in `supabase/migrations/0001_initial_schema.sql` and run it once, then paste and run `supabase/migrations/0002_add_auth_owner.sql`.
+3. Under **Authentication**, enable **Anonymous sign-ins** and turn **Confirm email** **OFF** (the built-in Supabase email service only sends to your own team).
+4. Copy the project's URL, secret key (`sb_secret_...` for backend), and publishable key (`sb_publishable_...` for frontend) for steps 2 and 3.
 
 Don't run the file on a project that already has these tables. It stops without changing anything.
 
@@ -138,8 +139,10 @@ Open http://localhost:3000. Use `localhost`, not `127.0.0.1`, or the backend wil
 
 - `NEXT_PUBLIC_API_URL`: the backend's address, `http://localhost:8000`
 - `NEXT_PUBLIC_USE_FAKE_DATA`: `true` always shows the same sample project and never calls the backend. Keep it `false` for real use.
+- `NEXT_PUBLIC_SUPABASE_URL`: your Supabase project URL
+- `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`: your Supabase publishable key (`sb_publishable_...`)
 
-Never put keys in this file. Everything in it is visible in the browser.
+Never put secret keys in this file. Everything in it is visible in the browser.
 
 ### 4. Put it online
 
@@ -191,14 +194,15 @@ Results on 30 December 2026:
 
 ## Known limitations
 
-- There is no login. Anyone with a project's link can open, edit and delete it.
+- Signed-in users (email/password or one-click anonymous judge) get their own projects synced to Supabase; guest mode saves projects in browser storage only.
+- There is no password reset yet, and email confirmation is turned off for sign-up.
 - AI answers can vary. The same message can give slightly different points each time, so always review the result.
 - The quote check can't tell whether the AI understood a quote correctly.
 - File import (`POST /import`) accepts text-based `.pdf` (up to 20 pages), `.txt` (UTF-8, UTF-16, Windows-1252), and `.eml` (plain text or HTML fallback without scripts/links; attachments ignored; trailing quoted replies stripped with a warning) up to 10 MB and 10,000 characters. Scanned/image-only PDFs and password-protected PDFs are rejected with clear errors. Uploaded files are never stored, logged, or analysed automatically; voice notes can plug into the same `backend/app/importers/` registry later.
 - The vague word list is fixed and in English.
 - Messages are sent to Google Gemini or Groq, so don't paste private details.
 - An analysis can take up to about 45 seconds if the backup is needed.
-- The list of recent projects is kept only in your browser.
+- Guest-mode projects are kept only in your browser; signed-in users and judges sync via `GET /projects`.
 - If the same project is open in two tabs, the last save wins.
 
 ## AI tools and services used

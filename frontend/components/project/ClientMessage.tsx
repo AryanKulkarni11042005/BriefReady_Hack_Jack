@@ -3,7 +3,7 @@ import { nextItemId, splitByQuotes, type Segment } from "@/lib/highlight";
 import { findItem } from "@/lib/origin";
 import type { Item, Status } from "@/lib/types";
 import { statusWords } from "../Badges";
-import { messageHeading, messageText } from "../messageStyles";
+import { messageBox, messageHeading, messageText } from "../messageStyles";
 
 const lines: Record<Status, string> = {
   confirmed: "decoration-confirmed",
@@ -18,13 +18,13 @@ const tints: Record<Status, string> = {
 };
 
 const laneOffsets = [
-  "underline-offset-[5px]",
-  "underline-offset-[9px]",
-  "underline-offset-[13px]",
+  "underline-offset-[4px]",
+  "underline-offset-[7px]",
+  "underline-offset-[10px]",
 ];
 
 const linkButton =
-  "min-h-11 cursor-pointer px-2 text-sm text-muted underline underline-offset-4 hover:text-ink";
+  "min-h-11 md:min-h-9 cursor-pointer px-2 text-sm text-muted underline underline-offset-4 hover:text-ink";
 
 export type MessageView = "short" | "all" | "hidden";
 
@@ -93,7 +93,7 @@ export function ClientMessage({
       data-message-section
       className={`bg-page ${isPinned && view !== "all" ? "sticky top-0 z-10" : "relative z-10"}`}
     >
-      <div className="relative border border-transparent p-4">
+      <div className={`relative border border-transparent ${messageBox}`}>
         <div
           aria-hidden
           data-message-box
@@ -128,7 +128,7 @@ export function ClientMessage({
           id="message-text"
           ref={box}
           data-message
-          className={`relative overflow-y-auto ${messageText} ${view === "all" ? "" : "max-h-[32vh] md:max-h-60"} ${view === "hidden" ? "hidden md:block" : ""}`}
+          className={`relative overflow-y-auto ${messageText} ${view === "all" ? "" : "max-h-28 md:max-h-42"} ${view === "hidden" ? "hidden md:block" : ""}`}
         >
           {segments.map((segment, index) => {
             const { text, quotes } = segment;

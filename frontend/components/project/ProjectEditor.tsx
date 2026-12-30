@@ -93,11 +93,17 @@ export function ProjectEditor({ initialProject, from, onBack }: Props) {
   function selectWords(itemId: string) {
     setSelectedId(itemId);
     openTab("review");
-    requestAnimationFrame(() =>
-      document
-        .getElementById(`item-${itemId}`)
-        ?.scrollIntoView({ block: "nearest" }),
-    );
+    requestAnimationFrame(() => {
+      const item = document.getElementById(`item-${itemId}`);
+      const message = root.current?.querySelector("[data-message-section]");
+      if (!item || !message) return;
+      item.scrollIntoView({ block: "nearest" });
+      // Browsers count an item behind the pinned message as visible.
+      const covered =
+        message.getBoundingClientRect().bottom -
+        item.getBoundingClientRect().top;
+      if (covered > 0) window.scrollBy(0, -covered - 16);
+    });
   }
 
   function goToTab(next: TabId) {
@@ -148,7 +154,7 @@ export function ProjectEditor({ initialProject, from, onBack }: Props) {
               type="button"
               data-reveal-button
               onClick={handleReveal}
-              className="min-h-11 min-w-16 cursor-pointer px-2 text-sm text-muted underline underline-offset-4 hover:text-ink motion-reduce:hidden"
+              className="min-h-11 min-w-16 md:min-h-9 cursor-pointer px-2 text-sm text-muted underline underline-offset-4 hover:text-ink motion-reduce:hidden"
             >
               {isPlaying ? "Skip" : "Replay"}
             </button>

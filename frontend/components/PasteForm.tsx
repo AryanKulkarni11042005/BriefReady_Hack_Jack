@@ -1,5 +1,6 @@
-import { useRef, useState } from "react";
-import { getErrorCode, importFile } from "@/lib/api";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { getErrorCode, importFile, usesFakeData } from "@/lib/api";
+import { useAuth } from "@/lib/auth";
 import { focusSoon } from "@/lib/dom";
 import { draft, fillExample, replacedDraft } from "@/lib/draft";
 import { errorMessages, type AppErrorCode } from "@/lib/errors";
@@ -7,7 +8,13 @@ import { examples } from "@/lib/examples";
 import { useIsWaking } from "@/lib/server";
 import { useTyping } from "@/lib/typing";
 import { Button } from "./Button";
-import { messageHeading, messageText, pageWidth } from "./messageStyles";
+import {
+  messageBox,
+  messageHeading,
+  messageText,
+  pageWidth,
+} from "./messageStyles";
+import { FILL_EXAMPLE_EVENT } from "./Sidebar";
 
 export const MAX_LENGTH = 10_000;
 const MAX_FILE_BYTES = 10 * 1024 * 1024;
@@ -35,6 +42,8 @@ export function PasteForm({
   onChange,
   onAnalyse,
 }: Props) {
+  const { mode, signOut } = useAuth();
+  const isGuest = mode === "guest" && !usesFakeData;
   const isWaking = useIsWaking();
   const isReading = stage === "reading";
   const replacedText = replacedDraft.useValue();
@@ -54,14 +63,26 @@ export function PasteForm({
     onChange(text);
   }
 
-  function handleExample(example: string) {
-    setImportError(null);
-    setImportWarning(null);
-    fillExample(example);
-    onChange(example);
-    startTyping();
-    focusSoon("message");
-  }
+  const handleExample = useCallback(
+    (example: string) => {
+      setImportError(null);
+      setImportWarning(null);
+      fillExample(example);
+      onChange(example);
+      startTyping();
+      focusSoon("message");
+    },
+    [onChange, startTyping],
+  );
+
+  useEffect(() => {
+    function onFillExample(event: Event) {
+      const detail = (event as CustomEvent<string>).detail;
+      if (typeof detail === "string") handleExample(detail);
+    }
+    window.addEventListener(FILL_EXAMPLE_EVENT, onFillExample);
+    return () => window.removeEventListener(FILL_EXAMPLE_EVENT, onFillExample);
+  }, [handleExample]);
 
   async function handleFileSelect(event: React.ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0];
@@ -105,6 +126,20 @@ export function PasteForm({
         confirmed, unclear and missing.
       </p>
 
+      {isGuest && (
+        <div className="mt-6 rounded-2xl border border-field bg-card p-4">
+          <p className="text-sm text-ink">
+            You are in <strong>Guest mode</strong>. Try out the sample or sign
+            in to save your projects.
+          </p>
+          <div className="mt-3 flex flex-wrap gap-2">
+            <Button look="primary" onClick={() => void signOut()}>
+              Sign In
+            </Button>
+          </div>
+        </div>
+      )}
+
       <form
         className="rise mt-8 [animation-delay:140ms]"
         onSubmit={(event) => {
@@ -114,7 +149,7 @@ export function PasteForm({
       >
         <div
           id="message-box"
-          className="rounded-2xl border border-field bg-card p-4 transition-colors duration-150 focus-within:border-ink"
+          className={`rounded-2xl border border-field bg-card transition-colors duration-150 focus-within:border-ink ${messageBox}`}
         >
           <label
             htmlFor="message"
@@ -127,10 +162,10 @@ export function PasteForm({
             value={shown}
             onChange={(event) => changeMessage(event.target.value)}
             readOnly={isReading || isTyping || isImporting}
-            rows={6}
+            rows={3}
             aria-describedby="message-count message-privacy"
             aria-invalid={isTooLong || error === "EMPTY_MESSAGE"}
-            className={`block field-sizing-content max-h-[50vh] min-h-52 w-full resize-none outline-none! ${messageText}`}
+            className={`block field-sizing-content max-h-[40vh] min-h-21 w-full resize-none outline-none! ${messageText}`}
           />
           <div className="mt-2 flex flex-wrap items-center justify-between gap-3">
             <p
@@ -203,34 +238,36 @@ export function PasteForm({
         </div>
       </form>
 
-      <section
-        aria-labelledby="examples"
-        className="rise mt-8 [animation-delay:240ms]"
-      >
-        <h2 id="examples" className="font-medium">
-          Or try an example
-        </h2>
-        <div className="mt-3 flex flex-wrap gap-3">
-          {examples.map(({ name, message: example }) => (
-            <Button
-              key={name}
-              disabled={isBusy}
-              onClick={() => handleExample(example)}
-            >
-              {name}
-            </Button>
-          ))}
-          {replacedText && (
-            <Button
-              look="quiet"
-              disabled={isBusy}
-              onClick={() => changeMessage(replacedText)}
-            >
-              Bring my text back
-            </Button>
-          )}
-        </div>
-      </section>
+      {(mode !== "user" || usesFakeData) && (
+        <section
+          aria-labelledby="examples"
+          className="rise mt-8 [animation-delay:240ms]"
+        >
+          <h2 id="examples" className="font-medium">
+            Or try an example
+          </h2>
+          <div className="mt-3 flex flex-wrap gap-3">
+            {examples.map(({ name, message: example }) => (
+              <Button
+                key={name}
+                disabled={isBusy}
+                onClick={() => handleExample(example)}
+              >
+                {name}
+              </Button>
+            ))}
+            {replacedText && (
+              <Button
+                look="quiet"
+                disabled={isBusy}
+                onClick={() => changeMessage(replacedText)}
+              >
+                Bring my text back
+              </Button>
+            )}
+          </div>
+        </section>
+      )}
     </div>
   );
 }

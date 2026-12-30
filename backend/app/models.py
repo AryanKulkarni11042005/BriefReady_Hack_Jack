@@ -41,6 +41,7 @@ class ErrorCode(str, Enum):
     CORRUPT_FILE = "CORRUPT_FILE"
     TOO_MANY_PAGES = "TOO_MANY_PAGES"
     IMPORT_TIMEOUT = "IMPORT_TIMEOUT"
+    UNAUTHORIZED = "UNAUTHORIZED"
 
 
 class ImportSource(str, Enum):
@@ -131,6 +132,13 @@ def validate_questions(questions: list[Question], limit: int) -> list[Question]:
     if len(priorities) != len(set(priorities)):
         raise ValueError("question priorities must be unique")
     return questions
+
+
+class ProjectSummary(BaseModel):
+    id: str
+    title: str
+    created_at: datetime
+    updated_at: datetime
 
 
 class Project(BaseModel):

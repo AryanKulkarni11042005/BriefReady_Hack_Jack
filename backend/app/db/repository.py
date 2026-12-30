@@ -2,7 +2,7 @@ from uuid import UUID
 
 from app.db.client import get_supabase_client
 from app.db.errors import DatabaseError
-from app.models import Item, Project, ProjectPatch
+from app.models import Item, Project, ProjectPatch, ProjectSummary
 
 
 def _is_valid_uuid(value: str) -> bool:
@@ -45,13 +45,17 @@ def _build_project_from_rows(
     )
 
 
-def create_project(project: Project) -> Project:
+def create_project(project: Project, owner_id: str) -> Project:
+    if not _is_valid_uuid(owner_id):
+        raise DatabaseError("Invalid owner id.")
+
     client = get_supabase_client()
     payload = project.model_dump(mode="json")
     try:
         res = client.rpc(
             "create_project",
             {
+                "p_owner_id": owner_id,
                 "p_title": payload["title"],
                 "p_original_text": payload["original_message"],
                 "p_brief": payload["brief"],
@@ -87,8 +91,38 @@ def create_project(project: Project) -> Project:
     )
 
 
-def get_project(project_id: str) -> Project | None:
-    if not _is_valid_uuid(project_id):
+def list_projects(owner_id: str) -> list[ProjectSummary]:
+    if not _is_valid_uuid(owner_id):
+        return []
+
+    client = get_supabase_client()
+    try:
+        res = (
+            client.table("projects")
+            .select("id, title, created_at, updated_at")
+            .eq("owner_id", owner_id)
+            .order("updated_at", desc=True)
+            .limit(50)
+            .execute()
+        )
+    except DatabaseError:
+        raise
+    except Exception as exc:
+        raise DatabaseError("Could not list projects.") from exc
+
+    return [
+        ProjectSummary(
+            id=str(row["id"]),
+            title=row["title"],
+            created_at=row["created_at"],
+            updated_at=row["updated_at"],
+        )
+        for row in (res.data or [])
+    ]
+
+
+def get_project(project_id: str, owner_id: str) -> Project | None:
+    if not _is_valid_uuid(project_id) or not _is_valid_uuid(owner_id):
         return None
 
     client = get_supabase_client()
@@ -97,6 +131,7 @@ def get_project(project_id: str) -> Project | None:
             client.table("projects")
             .select("*")
             .eq("id", project_id)
+            .eq("owner_id", owner_id)
             .maybe_single()
             .execute()
         )
@@ -134,13 +169,15 @@ def get_project(project_id: str) -> Project | None:
     )
 
 
-def update_project(project_id: str, patch: ProjectPatch) -> Project | None:
-    if not _is_valid_uuid(project_id):
+def update_project(
+    project_id: str, patch: ProjectPatch, owner_id: str
+) -> Project | None:
+    if not _is_valid_uuid(project_id) or not _is_valid_uuid(owner_id):
         return None
 
     updates = patch.model_dump(mode="json", exclude_unset=True)
     if not updates:
-        return get_project(project_id)
+        return get_project(project_id, owner_id)
 
     client = get_supabase_client()
     try:
@@ -148,6 +185,7 @@ def update_project(project_id: str, patch: ProjectPatch) -> Project | None:
             client.table("projects")
             .update(updates)
             .eq("id", project_id)
+            .eq("owner_id", owner_id)
             .execute()
         )
         if not res.data:
@@ -157,11 +195,11 @@ def update_project(project_id: str, patch: ProjectPatch) -> Project | None:
     except Exception as exc:
         raise DatabaseError("Could not update project.") from exc
 
-    return get_project(project_id)
+    return get_project(project_id, owner_id)
 
 
-def delete_project(project_id: str) -> bool:
-    if not _is_valid_uuid(project_id):
+def delete_project(project_id: str, owner_id: str) -> bool:
+    if not _is_valid_uuid(project_id) or not _is_valid_uuid(owner_id):
         return False
 
     client = get_supabase_client()
@@ -170,6 +208,7 @@ def delete_project(project_id: str) -> bool:
             client.table("projects")
             .delete()
             .eq("id", project_id)
+            .eq("owner_id", owner_id)
             .execute()
         )
         return bool(res.data)
@@ -177,3 +216,22 @@ def delete_project(project_id: str) -> bool:
         raise
     except Exception as exc:
         raise DatabaseError("Could not delete project.") from exc
+
+
+def delete_all_projects(owner_id: str) -> int:
+    if not _is_valid_uuid(owner_id):
+        return 0
+
+    client = get_supabase_client()
+    try:
+        res = (
+            client.table("projects")
+            .delete()
+            .eq("owner_id", owner_id)
+            .execute()
+        )
+        return len(res.data or [])
+    except DatabaseError:
+        raise
+    except Exception as exc:
+        raise DatabaseError("Could not delete projects.") from exc
