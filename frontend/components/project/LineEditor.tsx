@@ -1,7 +1,8 @@
 import type { ReactNode } from "react";
 import { findItem, getOrigin } from "@/lib/origin";
 import type { Item } from "@/lib/types";
-import { OriginBadge } from "../Badges";
+import { OriginLabel } from "../Badges";
+import { IconButton } from "../IconButton";
 import { TextArea } from "../TextArea";
 
 type Props = {
@@ -28,33 +29,33 @@ export function LineEditor({
   const isYourWording = origin === "edited" || origin === "filled";
 
   return (
-    <li className="rounded-lg bg-card p-3">
-      <div className="flex items-start gap-3">
-        {children}
-        <TextArea
-          id={id}
-          singleLine
-          aria-label={label}
-          value={line.text}
-          onChange={onChange}
-        />
+    <div className="group flex items-start gap-1">
+      {children}
+      <div className="flex min-w-0 flex-1 flex-wrap items-center justify-end gap-x-3">
+        <div className="min-w-0 flex-1 basis-64">
+          <TextArea
+            id={id}
+            singleLine
+            look="plain"
+            aria-label={label}
+            value={line.text}
+            onChange={onChange}
+          />
+          {isYourWording && quote && (
+            <p className="px-2 pb-1 text-sm text-muted wrap-anywhere">
+              Client&apos;s words:{" "}
+              <span className="font-serif">&ldquo;{quote}&rdquo;</span>
+            </p>
+          )}
+        </div>
+        <OriginLabel origin={origin} />
       </div>
-      <div className="mt-1 flex items-center justify-between gap-3">
-        <OriginBadge origin={origin} />
-        <button
-          type="button"
-          onClick={onRemove}
-          aria-label={`Remove ${label}`}
-          className="min-h-11 cursor-pointer px-2 text-brand underline underline-offset-4"
-        >
-          Remove
-        </button>
-      </div>
-      {isYourWording && quote && (
-        <p className="text-sm text-muted wrap-anywhere">
-          Client&apos;s words: &ldquo;{quote}&rdquo;
-        </p>
-      )}
-    </li>
+      <IconButton
+        icon="remove"
+        label={`Remove ${label}`}
+        onClick={onRemove}
+        className="group-focus-within:opacity-100 group-hover:opacity-100 [@media(hover:hover)]:opacity-0"
+      />
+    </div>
   );
 }

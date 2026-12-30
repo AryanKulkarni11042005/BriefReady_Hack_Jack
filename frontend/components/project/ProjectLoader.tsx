@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { getErrorCode, getProject } from "@/lib/api";
 import { waitForSaves } from "@/lib/autosave";
 import { errorMessages, type AppErrorCode } from "@/lib/errors";
+import { clearPassedOn, getPassedOn } from "@/lib/newProject";
 import { forgetProject, rememberProject } from "@/lib/recentProjects";
 import type { Project } from "@/lib/types";
 import { Button } from "../Button";
@@ -11,11 +12,19 @@ import { PageMessage } from "../PageMessage";
 import { ProjectEditor } from "./ProjectEditor";
 
 export function ProjectLoader({ id }: { id: string }) {
-  const [project, setProject] = useState<Project | null>(null);
+  const [passedOn] = useState(() => getPassedOn(id));
+  const [project, setProject] = useState<Project | null>(
+    passedOn?.project ?? null,
+  );
   const [error, setError] = useState<AppErrorCode | null>(null);
   const [attempt, setAttempt] = useState(1);
 
   useEffect(() => {
+    clearPassedOn();
+  }, []);
+
+  useEffect(() => {
+    if (passedOn) return;
     let isCurrent = true;
 
     async function load() {
@@ -37,9 +46,11 @@ export function ProjectLoader({ id }: { id: string }) {
     return () => {
       isCurrent = false;
     };
-  }, [id, attempt]);
+  }, [id, attempt, passedOn]);
 
-  if (project) return <ProjectEditor initialProject={project} />;
+  if (project) {
+    return <ProjectEditor initialProject={project} from={passedOn?.from} />;
+  }
 
   if (error === "NOT_FOUND") {
     return (

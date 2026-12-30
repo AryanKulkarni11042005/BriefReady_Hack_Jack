@@ -1,4 +1,5 @@
 import type { TabId } from "@/components/project/Tabs";
+import { getReadiness } from "./briefLines";
 import { messageMatchesQuestions, sortedQuestions } from "./projectText";
 import type { Project, Status } from "./types";
 
@@ -36,11 +37,11 @@ export function getNextStep(project: Project, tab: TabId): NextStep {
         };
   }
 
-  if (unclear + missing === 0) {
+  if (unclear + missing === 0 || getReadiness(project).isReady) {
     return tab === "brief"
-      ? { text: "Everything looks clear. Check the brief, then copy it." }
+      ? { text: "Everything is settled. Check the brief, then copy it." }
       : {
-          text: "Everything looks clear. Check the brief next.",
+          text: "Everything is settled. Check the brief next.",
           go: { tab: "brief", label: "Check the brief" },
         };
   }

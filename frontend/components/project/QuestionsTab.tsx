@@ -1,4 +1,6 @@
+import { AnimatePresence, motion, Reorder } from "motion/react";
 import { useState } from "react";
+import { isFilledIn } from "@/lib/briefLines";
 import { focusSoon } from "@/lib/dom";
 import { findItem } from "@/lib/origin";
 import {
@@ -8,21 +10,19 @@ import {
   sortedQuestions,
 } from "@/lib/projectText";
 import type { Project, ProjectPatch, Question } from "@/lib/types";
-import { OriginBadge } from "../Badges";
 import { Button } from "../Button";
 import { CopyButton } from "../CopyButton";
-import { TextArea } from "../TextArea";
+import { lineMotion } from "./listMotion";
+import { QuestionRow } from "./QuestionRow";
 
 const MAX_QUESTIONS = 20;
-const smallButton =
-  "min-h-11 cursor-pointer px-2 text-brand underline underline-offset-4 aria-disabled:cursor-default aria-disabled:text-muted aria-disabled:no-underline";
 
 type Props = { project: Project; onEdit: (patch: ProjectPatch) => void };
 
 export function QuestionsTab({ project, onEdit }: Props) {
   const [moved, setMoved] = useState("");
   const questions = sortedQuestions(project);
-  const last = questions.length - 1;
+  const ids = questions.map(({ id }) => id);
   const isFull = questions.length >= MAX_QUESTIONS;
 
   // Also numbers the priorities from 1 again.
@@ -31,120 +31,91 @@ export function QuestionsTab({ project, onEdit }: Props) {
       questions: next.map((q, index) => ({ ...q, priority: index + 1 })),
     });
 
-  function move(from: number, to: number, buttonId: string) {
-    if (to < 0 || to > last) return;
+  function move(from: number, step: -1 | 1, buttonId: string) {
+    const to = from + step;
+    if (to < 0 || to >= questions.length) return;
     onEdit({ questions: moveQuestion(questions, from, to) });
     setMoved(`Moved to number ${to + 1}`);
     focusSoon(buttonId);
   }
 
+  function addQuestion() {
+    if (isFull) return;
+    const id = nextId("q", questions);
+    save([...questions, { id, priority: 0, text: "", source_item_id: null }]);
+    focusSoon(`question-${id}`);
+  }
+
   return (
-    <div className="space-y-5">
-      <CopyButton label="Copy questions" text={questionsAsText(questions)} />
+    <div>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <p className="text-muted">
+          {questions.length === 0
+            ? "There are no questions. Add one if you still need to ask something."
+            : "The most important question is first. Drag to change the order."}
+        </p>
+        <CopyButton label="Copy questions" text={questionsAsText(questions)} />
+      </div>
       <p role="status" className="sr-only">
         {moved}
       </p>
-      {questions.length === 0 ? (
-        <p className="text-muted">
-          There are no questions. Add one if you still need to ask something.
-        </p>
-      ) : (
-        <p className="text-muted">The most important question is first.</p>
-      )}
-      <ol className="grid gap-3 @lg:grid-cols-2">
-        {questions.map((question, index) => {
-          const { id, text, source_item_id } = question;
-          const about = findItem(project.items, source_item_id);
-          const label = `Question ${index + 1}`;
-          return (
-            <li key={id} className="rounded-lg bg-card p-3">
-              <div className="flex items-start gap-3">
-                <span aria-hidden className="w-6 pt-2 text-right font-medium">
-                  {index + 1}.
-                </span>
-                <TextArea
-                  id={`question-${id}`}
-                  singleLine
-                  aria-label={label}
-                  value={text}
-                  onChange={(next) =>
-                    save(
-                      questions.map((q) =>
-                        q.id === id ? { ...q, text: next } : q,
-                      ),
-                    )
-                  }
-                />
-              </div>
-              <div className="mt-1 flex flex-wrap items-center justify-between gap-x-3">
-                {source_item_id === null ? (
-                  <OriginBadge origin="added" />
-                ) : (
-                  <span className="text-sm text-muted wrap-anywhere">
-                    {about && `About: ${about.text}`}
-                  </span>
-                )}
-                <div>
-                  <button
-                    type="button"
-                    id={`up-${id}`}
-                    aria-label={`Move ${label} up`}
-                    aria-disabled={index === 0}
-                    onClick={() => move(index, index - 1, `up-${id}`)}
-                    className={smallButton}
-                  >
-                    Up
-                  </button>
-                  <button
-                    type="button"
-                    id={`down-${id}`}
-                    aria-label={`Move ${label} down`}
-                    aria-disabled={index === last}
-                    onClick={() => move(index, index + 1, `down-${id}`)}
-                    className={smallButton}
-                  >
-                    Down
-                  </button>
-                  <button
-                    type="button"
-                    aria-label={`Remove ${label}`}
-                    onClick={() => {
-                      save(questions.filter((q) => q.id !== id));
-                      focusSoon("add-question");
-                    }}
-                    className={smallButton}
-                  >
-                    Remove
-                  </button>
-                </div>
-              </div>
-            </li>
-          );
-        })}
-      </ol>
-      <div>
+
+      <Reorder.Group
+        as="ol"
+        axis="y"
+        values={ids}
+        onReorder={(next: string[]) =>
+          save(next.flatMap((id) => questions.filter((q) => q.id === id)))
+        }
+        className="relative mt-3"
+      >
+        <AnimatePresence initial={false} mode="popLayout">
+          {questions.map((question, index) => (
+            <QuestionRow
+              key={question.id}
+              question={question}
+              number={index + 1}
+              about={findItem(project.items, question.source_item_id)?.text}
+              isAnswered={isFilledIn(project, question.source_item_id)}
+              isLast={index === questions.length - 1}
+              onChange={(text) =>
+                save(
+                  questions.map((q) =>
+                    q.id === question.id ? { ...q, text } : q,
+                  ),
+                )
+              }
+              onMove={(step, buttonId) => move(index, step, buttonId)}
+              onRemove={() => {
+                save(questions.filter(({ id }) => id !== question.id));
+                focusSoon("add-question", { preventScroll: true });
+              }}
+            />
+          ))}
+        </AnimatePresence>
+      </Reorder.Group>
+
+      <motion.div
+        layout="position"
+        layoutDependency={ids.join()}
+        transition={lineMotion.transition}
+        className="mt-2 -ml-3"
+      >
         <Button
           id="add-question"
+          look="add"
           aria-disabled={isFull}
           className="aria-disabled:cursor-default aria-disabled:opacity-60"
-          onClick={() => {
-            if (isFull) return;
-            const id = nextId("q", questions);
-            save([
-              ...questions,
-              { id, priority: 0, text: "", source_item_id: null },
-            ]);
-            focusSoon(`question-${id}`);
-          }}
+          onClick={addQuestion}
         >
-          Add a question
+          + Add a question
         </Button>
         {isFull && (
-          <p className="mt-2 text-muted">
+          <p className="mt-2 px-3 text-muted">
             You have {MAX_QUESTIONS} questions, which is the maximum.
           </p>
         )}
-      </div>
+      </motion.div>
     </div>
   );
 }

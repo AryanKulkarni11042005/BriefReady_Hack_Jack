@@ -6,6 +6,7 @@ import { analyse, getErrorCode } from "@/lib/api";
 import { focusSoon } from "@/lib/dom";
 import { draft, replacedDraft } from "@/lib/draft";
 import type { AppErrorCode } from "@/lib/errors";
+import { passOn, type Box } from "@/lib/newProject";
 import { rememberProject } from "@/lib/recentProjects";
 import type { Project } from "@/lib/types";
 import { MAX_LENGTH, PasteForm } from "./PasteForm";
@@ -18,7 +19,10 @@ export function NewBrief() {
   const isOnPage = useRef(true);
   const [isWaiting, setIsWaiting] = useState(false);
   const [error, setError] = useState<AppErrorCode | null>(null);
-  const [unsaved, setUnsaved] = useState<Project | null>(null);
+  const [unsaved, setUnsaved] = useState<{
+    project: Project;
+    from: Box;
+  } | null>(null);
 
   function showForm() {
     setUnsaved(null);
@@ -44,14 +48,18 @@ export function NewBrief() {
     setIsWaiting(true);
     try {
       const project = await analyse(message);
+      const box = document.getElementById("message-box");
+      const { top = 0, height = 0 } = box?.getBoundingClientRect() ?? {};
+      const from = { top, height };
       if (project.saved && project.id) {
         draft.write("");
         replacedDraft.write("");
         rememberProject(project.id, project.title);
+        passOn({ project, from });
         if (isOnPage.current) router.push(`/projects/${project.id}`);
         return;
       }
-      setUnsaved(project);
+      setUnsaved({ project, from });
     } catch (caught) {
       setError(getErrorCode(caught));
     }
@@ -59,7 +67,13 @@ export function NewBrief() {
   }
 
   if (unsaved) {
-    return <ProjectEditor initialProject={unsaved} onBack={showForm} />;
+    return (
+      <ProjectEditor
+        initialProject={unsaved.project}
+        from={unsaved.from}
+        onBack={showForm}
+      />
+    );
   }
 
   return (

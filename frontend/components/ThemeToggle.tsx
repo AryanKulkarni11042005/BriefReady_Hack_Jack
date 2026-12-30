@@ -16,7 +16,7 @@ export function ThemeToggle() {
       aria-label={label}
       title={label}
       onClick={() => setTheme(isDark ? "light" : "dark")}
-      className="ml-auto flex size-11 cursor-pointer items-center justify-center rounded-full border border-line text-brand hover:bg-card"
+      className="ml-auto flex size-11 cursor-pointer items-center justify-center rounded-full border border-line text-ink hover:bg-card"
     >
       <svg
         aria-hidden
