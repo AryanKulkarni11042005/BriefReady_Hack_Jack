@@ -6,6 +6,7 @@ import { analyse, getErrorCode } from "@/lib/api";
 import { focusSoon } from "@/lib/dom";
 import { draft, replacedDraft } from "@/lib/draft";
 import type { AppErrorCode } from "@/lib/errors";
+import { markAsNew } from "@/lib/newProject";
 import { rememberProject } from "@/lib/recentProjects";
 import type { Project } from "@/lib/types";
 import { MAX_LENGTH, PasteForm } from "./PasteForm";
@@ -48,6 +49,7 @@ export function NewBrief() {
         draft.write("");
         replacedDraft.write("");
         rememberProject(project.id, project.title);
+        markAsNew(project.id);
         if (isOnPage.current) router.push(`/projects/${project.id}`);
         return;
       }
@@ -59,7 +61,7 @@ export function NewBrief() {
   }
 
   if (unsaved) {
-    return <ProjectEditor initialProject={unsaved} onBack={showForm} />;
+    return <ProjectEditor initialProject={unsaved} isNew onBack={showForm} />;
   }
 
   return (

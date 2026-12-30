@@ -24,7 +24,7 @@ export function CopyButton({ label, text }: { label: string; text: string }) {
   return (
     <div className="flex flex-wrap items-center gap-3">
       <Button onClick={copy}>{label}</Button>
-      <span role="status" className="text-sm font-medium text-brand">
+      <span role="status" className="text-sm font-medium text-ink">
         {result}
       </span>
     </div>

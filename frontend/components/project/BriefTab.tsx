@@ -1,6 +1,6 @@
 import { useState } from "react";
+import { rewordLine } from "@/lib/briefLines";
 import { focusSoon } from "@/lib/dom";
-import { findItem, isStillOpen } from "@/lib/origin";
 import { briefAsText } from "@/lib/projectText";
 import type { BriefLine, Project, ProjectPatch } from "@/lib/types";
 import { Button } from "../Button";
@@ -27,13 +27,6 @@ export function BriefTab({ project, onEdit }: Props) {
         ),
       },
     });
-  }
-
-  function reword(line: BriefLine, text: string): BriefLine {
-    const item = findItem(items, line.source_item_id);
-    const isOpen =
-      !!item && item.status !== "confirmed" && isStillOpen(text, item);
-    return { ...line, text, to_be_confirmed: isOpen };
   }
 
   return (
@@ -64,7 +57,7 @@ export function BriefTab({ project, onEdit }: Props) {
                 onChange={(text) =>
                   changeLines(
                     section.lines.map((l, i) =>
-                      i === index ? reword(l, text) : l,
+                      i === index ? rewordLine(l, text, items) : l,
                     ),
                   )
                 }

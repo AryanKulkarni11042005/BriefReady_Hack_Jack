@@ -1,5 +1,6 @@
 import { useState } from "react";
 import type { SaveStatus } from "@/lib/autosave";
+import { TextArea } from "../TextArea";
 import { DeleteButton } from "./DeleteButton";
 
 type Props = {
@@ -23,24 +24,32 @@ export function ProjectHeader({
   const [isEmpty, setIsEmpty] = useState(false);
 
   return (
-    <header className="flex flex-wrap items-center gap-x-4 gap-y-2">
+    <header className="flex flex-wrap items-center gap-x-4 gap-y-1">
       <h1 className="sr-only">{title}</h1>
-      <input
-        aria-label="Project title"
-        value={isEmpty ? "" : title}
-        onChange={(event) => {
-          const next = event.target.value;
-          setIsEmpty(next.trim() === "");
-          if (next.trim()) onTitleChange(next);
-        }}
-        onBlur={() => setIsEmpty(false)}
-        className="min-h-11 w-full min-w-0 flex-1 basis-72 rounded-lg border border-line px-3 font-serif text-2xl font-semibold text-brand hover:border-brand"
-      />
-      <div role="status" className="min-w-14 text-muted">
+      <div className="-ml-2 min-w-0 flex-1 basis-72">
+        <TextArea
+          singleLine
+          aria-label="Project title"
+          title="Click to edit the title"
+          value={isEmpty ? "" : title}
+          onChange={(next) => {
+            setIsEmpty(next.trim() === "");
+            if (next.trim()) onTitleChange(next);
+          }}
+          onKeyDown={(event) => {
+            if (event.key !== "Enter") return;
+            event.preventDefault();
+            event.currentTarget.blur();
+          }}
+          onBlur={() => setIsEmpty(false)}
+          look="heading"
+        />
+      </div>
+      <div role="status" className="min-w-14 text-sm text-muted">
         {status === "saving" && "Saving"}
         {status === "saved" && "Saved"}
         {status === "failed" && (
-          <span className="font-medium text-missing">
+          <span className="font-medium text-danger">
             Couldn&apos;t save.{" "}
             <button
               type="button"

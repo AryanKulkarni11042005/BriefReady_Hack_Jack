@@ -45,7 +45,7 @@ export function PasteForm({
 
   return (
     <div className="mx-auto max-w-3xl px-4 py-10 lg:py-20">
-      <h1 className="text-center font-serif text-3xl font-semibold text-brand sm:text-4xl">
+      <h1 className="text-center font-serif text-3xl font-semibold text-ink sm:text-4xl">
         What did your client ask for?
       </h1>
       <p className="mt-3 text-center text-muted">
@@ -59,7 +59,7 @@ export function PasteForm({
           if (!isWaiting) onAnalyse();
         }}
       >
-        <div className="rounded-2xl border border-field bg-page p-3 shadow-sm focus-within:border-brand">
+        <div className="rounded-2xl border border-field bg-page p-3 shadow-sm focus-within:border-ink">
           <label htmlFor="message" className="px-1 font-medium">
             Client&apos;s message
           </label>
@@ -76,7 +76,7 @@ export function PasteForm({
           <div className="mt-2 flex flex-wrap items-center justify-between gap-3 px-1">
             <p
               id="message-count"
-              className={`text-sm ${isTooLong ? "font-medium text-missing" : "text-muted"}`}
+              className={`text-sm ${isTooLong ? "font-medium text-danger" : "text-muted"}`}
             >
               {length.toLocaleString("en")} / 10,000 characters
               {isTooLong && " (too long)"}
@@ -91,14 +91,14 @@ export function PasteForm({
           private details.
         </p>
 
-        <p role="status" className="mt-4 font-medium text-brand empty:hidden">
+        <p role="status" className="mt-4 font-medium text-ink empty:hidden">
           {isWaiting &&
             "Reading the message. This can take up to 45 seconds."}
         </p>
         <div role="alert">
           {error && (
-            <div className="mt-4 rounded-lg border border-missing p-4">
-              <p className="font-medium text-missing">{errorMessages[error]}</p>
+            <div className="mt-4 rounded-lg border border-danger p-4">
+              <p className="font-medium text-danger">{errorMessages[error]}</p>
               <Button
                 className="mt-3"
                 onClick={

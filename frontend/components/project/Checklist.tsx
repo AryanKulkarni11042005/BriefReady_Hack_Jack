@@ -45,7 +45,7 @@ export function Checklist({ project, onEdit }: Props) {
               onChange={(event) =>
                 change(entry.id, { done: event.target.checked })
               }
-              className="mt-2.5 size-6 shrink-0 cursor-pointer accent-confirmed"
+              className="mt-2.5 size-6 shrink-0 cursor-pointer accent-ink"
             />
           </LineEditor>
         ))}

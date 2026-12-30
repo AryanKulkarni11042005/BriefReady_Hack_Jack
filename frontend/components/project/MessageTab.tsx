@@ -42,7 +42,7 @@ export function MessageTab({ project, onEdit }: Props) {
         onSelect={setVersion}
       />
       {!messageMatchesQuestions(message, questions) && (
-        <div className="rounded-lg border border-unclear p-4">
+        <div className="rounded-lg border border-field p-4">
           <p>
             This message doesn&apos;t match your questions.{" "}
             <strong className="font-medium">

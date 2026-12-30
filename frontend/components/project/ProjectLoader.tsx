@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { getErrorCode, getProject } from "@/lib/api";
 import { waitForSaves } from "@/lib/autosave";
 import { errorMessages, type AppErrorCode } from "@/lib/errors";
+import { clearNewProject, isNewProject } from "@/lib/newProject";
 import { forgetProject, rememberProject } from "@/lib/recentProjects";
 import type { Project } from "@/lib/types";
 import { Button } from "../Button";
@@ -13,7 +14,12 @@ import { ProjectEditor } from "./ProjectEditor";
 export function ProjectLoader({ id }: { id: string }) {
   const [project, setProject] = useState<Project | null>(null);
   const [error, setError] = useState<AppErrorCode | null>(null);
+  const [isNew] = useState(() => isNewProject(id));
   const [attempt, setAttempt] = useState(1);
+
+  useEffect(() => {
+    if (project) clearNewProject();
+  }, [project]);
 
   useEffect(() => {
     let isCurrent = true;
@@ -39,7 +45,7 @@ export function ProjectLoader({ id }: { id: string }) {
     };
   }, [id, attempt]);
 
-  if (project) return <ProjectEditor initialProject={project} />;
+  if (project) return <ProjectEditor initialProject={project} isNew={isNew} />;
 
   if (error === "NOT_FOUND") {
     return (

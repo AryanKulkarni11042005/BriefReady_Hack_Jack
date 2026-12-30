@@ -4,17 +4,16 @@ import { useEffect, useState } from "react";
 import { appTitle } from "@/lib/about";
 import { usesFakeData } from "@/lib/api";
 import { useAutosave } from "@/lib/autosave";
-import { focusSoon, scrollToSoon } from "@/lib/dom";
+import { focusSoon } from "@/lib/dom";
 import { useLeaveWarning } from "@/lib/leaveWarning";
-import { findItem } from "@/lib/origin";
 import { withoutEmptyLines } from "@/lib/projectText";
 import { rememberProject } from "@/lib/recentProjects";
-import type { Project, ProjectPatch, Status } from "@/lib/types";
+import type { Project, ProjectPatch } from "@/lib/types";
 import { Button } from "../Button";
 import { BriefTab } from "./BriefTab";
+import { ClientMessage } from "./ClientMessage";
 import { MessageTab } from "./MessageTab";
 import { NextStep } from "./NextStep";
-import { OriginalMessage } from "./OriginalMessage";
 import { ProjectHeader } from "./ProjectHeader";
 import { QuestionsTab } from "./QuestionsTab";
 import { ReviewTab } from "./ReviewTab";
@@ -23,15 +22,22 @@ import { TopQuestions } from "./TopQuestions";
 
 type Props = {
   initialProject: Project;
+  isNew?: boolean;
   onBack?: () => void;
 };
 
-export function ProjectEditor({ initialProject, onBack }: Props) {
+export function ProjectEditor({
+  initialProject,
+  isNew = false,
+  onBack,
+}: Props) {
   const [project, setProject] = useState(initialProject);
   const [tab, setTab] = useState<TabId>("review");
-  const [shown, setShown] = useState<Status>("confirmed");
   const [selectedId, setSelectedId] = useState<string | null>(null);
-  const [isMessageOpen, setIsMessageOpen] = useState(true);
+  const [messageView, setMessageView] = useState<"short" | "all" | "hidden">(
+    "short",
+  );
+  const [shouldPlay, setShouldPlay] = useState(isNew);
   const { id } = project;
   const { status, saver } = useAutosave(usesFakeData ? null : id);
 
@@ -57,18 +63,10 @@ export function ProjectEditor({ initialProject, onBack }: Props) {
     if (id && patch.title) rememberProject(id, patch.title);
   }
 
-  function selectItem(itemId: string) {
-    setSelectedId(itemId);
-    setIsMessageOpen(true);
-    scrollToSoon(`[data-quotes~="${itemId}"]`);
-  }
-
-  function selectQuote(itemId: string) {
+  function openInReview(itemId: string) {
     setSelectedId(itemId);
     setTab("review");
-    const item = findItem(project.items, itemId);
-    if (item) setShown(item.status);
-    scrollToSoon(`#item-${itemId}`);
+    focusSoon(`choose-${itemId}`);
   }
 
   function goToTab(next: TabId) {
@@ -77,7 +75,7 @@ export function ProjectEditor({ initialProject, onBack }: Props) {
   }
 
   return (
-    <div className="mx-auto max-w-[92rem] px-4 py-6">
+    <div className="mx-auto max-w-6xl px-4 py-6">
       <ProjectHeader
         id={id}
         title={project.title}
@@ -88,8 +86,8 @@ export function ProjectEditor({ initialProject, onBack }: Props) {
       />
 
       {id === null && (
-        <div className="mt-4 rounded-lg border border-unclear p-4">
-          <p className="font-medium text-unclear">
+        <div className="mt-4 rounded-lg border border-danger p-4">
+          <p className="font-medium text-danger">
             These results were not saved, and your edits won&apos;t be saved
             either. Copy what you need before you leave.
           </p>
@@ -105,35 +103,46 @@ export function ProjectEditor({ initialProject, onBack }: Props) {
         </div>
       )}
 
-      <div className="mt-6 flex flex-col gap-6 @4xl:grid @4xl:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] @4xl:gap-10">
-        <div className="contents @4xl:sticky @4xl:top-6 @4xl:block @4xl:space-y-4 @4xl:self-start">
-          <OriginalMessage
-            message={project.original_message}
-            items={project.items}
-            selectedId={selectedId}
-            isOpen={isMessageOpen}
-            isPinned={tab === "review"}
-            onToggle={() => setIsMessageOpen(!isMessageOpen)}
-            onSelect={selectQuote}
-          />
-          <NextStep project={project} tab={tab} onGo={goToTab} />
-          {tab !== "questions" && <TopQuestions project={project} />}
-        </div>
+      <div className="mt-5">
         <Tabs selected={tab} onSelect={setTab}>
-          {tab === "review" && (
+          {tab === "review" ? (
             <ReviewTab
-              items={project.items}
+              project={project}
+              isNew={shouldPlay}
               selectedId={selectedId}
-              shown={shown}
-              onShow={setShown}
-              onSelect={selectItem}
+              onSelect={setSelectedId}
+              onEdit={edit}
+              onGo={goToTab}
+              onPlayed={() => setShouldPlay(false)}
             />
+          ) : (
+            <div className="grid gap-8 @4xl:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] @4xl:gap-12">
+              <div className="space-y-6 @4xl:sticky @4xl:top-6 @4xl:self-start">
+                <ClientMessage
+                  message={project.original_message}
+                  items={project.items}
+                  activeId={selectedId}
+                  selectedId={selectedId}
+                  view={messageView}
+                  onView={setMessageView}
+                  onSelect={openInReview}
+                />
+                <NextStep project={project} tab={tab} onGo={goToTab} />
+                {tab !== "questions" && <TopQuestions project={project} />}
+              </div>
+              <div className="@container min-w-0">
+                {tab === "brief" && (
+                  <BriefTab project={project} onEdit={edit} />
+                )}
+                {tab === "questions" && (
+                  <QuestionsTab project={project} onEdit={edit} />
+                )}
+                {tab === "message" && (
+                  <MessageTab project={project} onEdit={edit} />
+                )}
+              </div>
+            </div>
           )}
-          {tab === "brief" && <BriefTab project={project} onEdit={edit} />}
-          {tab === "questions" && (
-            <QuestionsTab project={project} onEdit={edit} />
-          )}
-          {tab === "message" && <MessageTab project={project} onEdit={edit} />}
         </Tabs>
       </div>
     </div>

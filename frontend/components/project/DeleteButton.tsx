@@ -41,14 +41,14 @@ export function DeleteButton({ id, onDeleting }: Props) {
       >
         <h2
           id="delete-title"
-          className="font-serif text-2xl font-semibold text-brand"
+          className="text-2xl font-semibold text-ink"
         >
           Delete this project?
         </h2>
         <p className="mt-3">
           The message, brief, questions and drafts will be deleted for good.
         </p>
-        <p role="alert" className="mt-3 font-medium text-missing empty:hidden">
+        <p role="alert" className="mt-3 font-medium text-danger empty:hidden">
           {error && errorMessages[error]}
         </p>
         <div className="mt-5 flex flex-wrap gap-3">

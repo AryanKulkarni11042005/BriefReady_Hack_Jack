@@ -45,7 +45,7 @@ export function LineEditor({
           type="button"
           onClick={onRemove}
           aria-label={`Remove ${label}`}
-          className="min-h-11 cursor-pointer px-2 text-brand underline underline-offset-4"
+          className="min-h-11 cursor-pointer px-2 text-ink underline underline-offset-4"
         >
           Remove
         </button>

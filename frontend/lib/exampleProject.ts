@@ -1,6 +1,6 @@
 import type { Project } from "./types";
 
-// The example reply from Plan.md section 5.
+// Sample project for NEXT_PUBLIC_USE_FAKE_DATA=true.
 export const exampleProject: Project = {
   "id": "7d0f2b1e-5a43-4c7e-9a51-3f0c6f0f8a11",
   "saved": true,
@@ -82,6 +82,51 @@ export const exampleProject: Project = {
             "text": "Number of pages: To be confirmed",
             "to_be_confirmed": true,
             "source_item_id": "i6"
+          }
+        ]
+      },
+      {
+        "heading": "Features",
+        "lines": [
+          {
+            "text": "Customers can order food online",
+            "to_be_confirmed": false,
+            "source_item_id": "i2"
+          },
+          {
+            "text": "Payment method: To be confirmed",
+            "to_be_confirmed": true,
+            "source_item_id": "i7"
+          }
+        ]
+      },
+      {
+        "heading": "Design",
+        "lines": [
+          {
+            "text": "Design style: To be confirmed",
+            "to_be_confirmed": true,
+            "source_item_id": "i4"
+          }
+        ]
+      },
+      {
+        "heading": "Deadline",
+        "lines": [
+          {
+            "text": "Delivery date: To be confirmed",
+            "to_be_confirmed": true,
+            "source_item_id": "i5"
+          }
+        ]
+      },
+      {
+        "heading": "Responsibilities",
+        "lines": [
+          {
+            "text": "Client provides the photos",
+            "to_be_confirmed": false,
+            "source_item_id": "i3"
           }
         ]
       }

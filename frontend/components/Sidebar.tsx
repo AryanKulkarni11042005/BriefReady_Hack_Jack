@@ -33,12 +33,12 @@ export function Sidebar() {
         <Link
           href="/"
           onNavigate={handleNavigate}
-          className="font-serif text-xl font-semibold text-brand"
+          className="text-lg font-semibold text-ink"
         >
           BriefReady
         </Link>
         {usesFakeData && (
-          <span className="rounded border border-unclear px-2 py-0.5 text-sm text-unclear">
+          <span className="rounded border border-field px-2 py-0.5 text-sm text-muted">
             Sample data
           </span>
         )}
@@ -48,7 +48,7 @@ export function Sidebar() {
           aria-expanded={isOpen}
           aria-controls="menu"
           onClick={() => setIsOpen(!isOpen)}
-          className="min-h-11 cursor-pointer rounded-lg border border-brand px-4 font-medium text-brand lg:hidden"
+          className="min-h-11 cursor-pointer rounded-lg border border-ink px-4 font-medium text-ink lg:hidden"
         >
           {isOpen ? "Close menu" : "Menu"}
         </button>
@@ -63,7 +63,7 @@ export function Sidebar() {
         <Link
           href="/"
           onNavigate={handleNewBrief}
-          className="flex min-h-11 items-center justify-center rounded-lg bg-brand px-4 font-medium text-on-fill hover:bg-confirmed"
+          className="flex min-h-11 items-center justify-center rounded-lg border border-field px-4 font-medium hover:bg-card"
         >
           New brief
         </Link>
@@ -85,7 +85,7 @@ export function Sidebar() {
                     prefetch={false}
                     onNavigate={handleNavigate}
                     aria-current={isCurrent ? "page" : undefined}
-                    className={`block truncate rounded-lg px-3 py-2.5 hover:bg-card ${isCurrent ? "bg-card font-medium text-brand" : ""}`}
+                    className={`block truncate rounded-lg px-3 py-2.5 hover:bg-card ${isCurrent ? "bg-card font-medium text-ink" : ""}`}
                   >
                     {title}
                   </Link>
@@ -105,7 +105,7 @@ export function Sidebar() {
             href="/about"
             onNavigate={handleNavigate}
             aria-current={pathname === "/about" ? "page" : undefined}
-            className="inline-flex min-h-11 items-center text-sm text-muted underline underline-offset-4 hover:text-brand"
+            className="inline-flex min-h-11 items-center text-sm text-muted underline underline-offset-4 hover:text-ink"
           >
             {about.sidebarLink}
           </Link>

@@ -13,11 +13,11 @@ export function TopQuestions({ project }: { project: Project }) {
   return (
     <section
       aria-labelledby="top-questions"
-      className="hidden rounded-2xl bg-card p-4 @4xl:block"
+      className="hidden border-t border-line pt-4 @4xl:block"
     >
       <h2
         id="top-questions"
-        className="font-serif text-lg font-semibold text-brand"
+        className="text-lg font-semibold text-ink"
       >
         Most important to ask
       </h2>

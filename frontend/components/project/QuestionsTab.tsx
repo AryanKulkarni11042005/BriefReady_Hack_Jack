@@ -15,7 +15,7 @@ import { TextArea } from "../TextArea";
 
 const MAX_QUESTIONS = 20;
 const smallButton =
-  "min-h-11 cursor-pointer px-2 text-brand underline underline-offset-4 aria-disabled:cursor-default aria-disabled:text-muted aria-disabled:no-underline";
+  "min-h-11 cursor-pointer px-2 text-ink underline underline-offset-4 aria-disabled:cursor-default aria-disabled:text-muted aria-disabled:no-underline";
 
 type Props = { project: Project; onEdit: (patch: ProjectPatch) => void };
 

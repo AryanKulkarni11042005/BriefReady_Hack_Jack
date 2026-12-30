@@ -36,7 +36,7 @@ export function Tabs({ selected, onSelect, children }: Props) {
         role="tablist"
         aria-label="Project"
         onKeyDown={handleKeyDown}
-        className="flex gap-1 rounded-full bg-card p-1"
+        className="flex gap-1 rounded-full bg-card p-1 sm:w-fit"
       >
         {tabs.map(({ id, name }) => {
           const isSelected = id === selected;
@@ -50,7 +50,7 @@ export function Tabs({ selected, onSelect, children }: Props) {
               aria-controls={isSelected ? "tab-panel" : undefined}
               tabIndex={isSelected ? 0 : -1}
               onClick={() => onSelect(id)}
-              className={`min-h-11 flex-auto cursor-pointer rounded-full px-2 text-sm font-medium sm:px-4 sm:text-base ${isSelected ? "bg-brand text-on-fill" : "text-brand hover:bg-page"}`}
+              className={`min-h-11 flex-auto cursor-pointer rounded-full px-2 text-sm font-medium sm:px-5 ${isSelected ? "bg-page text-ink ring-1 ring-line" : "text-muted hover:text-ink"}`}
             >
               {name}
             </button>

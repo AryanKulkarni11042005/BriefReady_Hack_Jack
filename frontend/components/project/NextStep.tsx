@@ -11,11 +11,11 @@ export function NextStep({ project, tab, onGo }: Props) {
   return (
     <section
       aria-labelledby="next-title"
-      className="rounded-2xl border border-brand p-4"
+      className="border-t border-line pt-4"
     >
       <h2
         id="next-title"
-        className="font-serif text-lg font-semibold text-brand"
+        className="text-lg font-semibold text-ink"
       >
         What to do next
       </h2>
