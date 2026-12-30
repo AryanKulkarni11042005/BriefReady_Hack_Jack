@@ -2,7 +2,9 @@ import { focusSoon } from "@/lib/dom";
 import { fillExample, replacedDraft } from "@/lib/draft";
 import { errorMessages, type AppErrorCode } from "@/lib/errors";
 import { examples } from "@/lib/examples";
+import { useTyping } from "@/lib/typing";
 import { Button } from "./Button";
+import { messageHeading, messageText, pageWidth } from "./messageStyles";
 
 export const MAX_LENGTH = 10_000;
 
@@ -29,7 +31,8 @@ export function PasteForm({
   onAnalyse,
 }: Props) {
   const replacedText = replacedDraft.useValue();
-  const length = [...message.trim()].length;
+  const { isTyping, shown, startTyping } = useTyping(message);
+  const length = [...shown.trim()].length;
   const isTooLong = length > MAX_LENGTH;
 
   function changeMessage(text: string) {
@@ -40,40 +43,47 @@ export function PasteForm({
   function handleExample(example: string) {
     fillExample(example);
     onChange(example);
+    startTyping();
     focusSoon("message");
   }
 
   return (
-    <div className="mx-auto max-w-3xl px-4 py-10 lg:py-20">
-      <h1 className="text-center font-serif text-3xl font-semibold text-ink sm:text-4xl">
+    <div className={`${pageWidth} py-10 lg:py-16`}>
+      <h1 className="rise font-serif text-3xl font-semibold text-ink sm:text-4xl">
         What did your client ask for?
       </h1>
-      <p className="mt-3 text-center text-muted">
+      <p className="rise mt-3 text-muted [animation-delay:60ms]">
         Paste their message to see what is confirmed, unclear and missing.
       </p>
 
       <form
-        className="mt-8"
+        className="rise mt-8 [animation-delay:140ms]"
         onSubmit={(event) => {
           event.preventDefault();
           if (!isWaiting) onAnalyse();
         }}
       >
-        <div className="rounded-2xl border border-field bg-page p-3 shadow-sm focus-within:border-ink">
-          <label htmlFor="message" className="px-1 font-medium">
+        <div
+          id="message-box"
+          className="rounded-2xl border border-field bg-card p-4 transition-colors duration-150 focus-within:border-ink"
+        >
+          <label
+            htmlFor="message"
+            className={`${messageHeading} text-sm text-muted`}
+          >
             Client&apos;s message
           </label>
           <textarea
             id="message"
-            value={message}
+            value={shown}
             onChange={(event) => changeMessage(event.target.value)}
-            readOnly={isWaiting}
-            rows={9}
+            readOnly={isWaiting || isTyping}
+            rows={6}
             aria-describedby="message-count message-privacy"
             aria-invalid={isTooLong || error === "EMPTY_MESSAGE"}
-            className="mt-1 block w-full resize-y rounded-lg p-1 read-only:bg-card"
+            className={`block field-sizing-content max-h-[50vh] min-h-52 w-full resize-none outline-none! ${messageText}`}
           />
-          <div className="mt-2 flex flex-wrap items-center justify-between gap-3 px-1">
+          <div className="mt-2 flex flex-wrap items-center justify-between gap-3">
             <p
               id="message-count"
               className={`text-sm ${isTooLong ? "font-medium text-danger" : "text-muted"}`}
@@ -92,8 +102,7 @@ export function PasteForm({
         </p>
 
         <p role="status" className="mt-4 font-medium text-ink empty:hidden">
-          {isWaiting &&
-            "Reading the message. This can take up to 45 seconds."}
+          {isWaiting && "Reading the message. This can take up to 45 seconds."}
         </p>
         <div role="alert">
           {error && (
@@ -114,7 +123,10 @@ export function PasteForm({
         </div>
       </form>
 
-      <section aria-labelledby="examples" className="mt-8">
+      <section
+        aria-labelledby="examples"
+        className="rise mt-8 [animation-delay:240ms]"
+      >
         <h2 id="examples" className="font-medium">
           Or try an example
         </h2>

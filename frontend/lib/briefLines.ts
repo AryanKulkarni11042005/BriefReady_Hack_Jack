@@ -24,7 +24,9 @@ export function rewordLine(
 export function getAnswer(line: BriefLine, item: Item) {
   if (isStillOpen(line.text, item)) return "";
   const start = `${item.text}: `;
-  return line.text.startsWith(start) ? line.text.slice(start.length) : line.text;
+  return line.text.startsWith(start)
+    ? line.text.slice(start.length)
+    : line.text;
 }
 
 // An empty answer opens the point again.
@@ -48,16 +50,27 @@ export function fillIn(brief: Brief, item: Item, answer: string): Brief {
   };
 }
 
+export function isFilledIn({ brief, items }: Project, itemId: string | null) {
+  const line = itemId && findLine(brief, itemId);
+  return !!line && getOrigin(line, items) === "filled";
+}
+
 // Points whose line was removed from the brief are left out of the total.
 export function getReadiness({ brief, items }: Project) {
   const inBrief = items.flatMap((item) => {
     const line = findLine(brief, item.id);
     return line ? [{ item, line }] : [];
   });
-  const settled = inBrief.filter(
-    ({ item, line }) =>
-      item.status === "confirmed" || getOrigin(line, items) === "filled",
-  ).length;
+  const settledIds = inBrief
+    .filter(
+      ({ item, line }) =>
+        item.status === "confirmed" || getOrigin(line, items) === "filled",
+    )
+    .map(({ item }) => item.id);
   const total = inBrief.length;
-  return { settled, total, isReady: total > 0 && settled === total };
+  return {
+    settledIds,
+    total,
+    isReady: total > 0 && settledIds.length === total,
+  };
 }

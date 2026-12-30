@@ -32,6 +32,10 @@
   --color-on-fill: #121212;
 }
 
+html {
+  scrollbar-gutter: stable;
+}
+
 body {
   background: var(--color-page);
   color: var(--color-ink);
@@ -42,8 +46,52 @@ body {
   outline-offset: 2px;
 }
 
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+@keyframes slide {
+  from {
+    opacity: 0;
+    transform: translateX(var(--from));
+  }
+}
+
+@keyframes draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+}
+
+@keyframes swell {
+  40% {
+    transform: scaleY(1.8);
+  }
+}
+
+@utility rise {
+  animation: rise 400ms ease-out backwards;
+}
+
+@utility slide-in {
+  animation: slide 200ms ease-out;
+}
+
+@utility draw {
+  stroke-dasharray: 1 2;
+  animation: draw 300ms ease-out;
+}
+
+@utility swell {
+  animation: swell 700ms ease-in-out;
+}
+
 @media (prefers-reduced-motion: reduce) {
   * {
+    animation: none !important;
     transition: none !important;
   }
 }

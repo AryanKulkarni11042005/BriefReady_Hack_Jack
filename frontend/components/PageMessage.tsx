@@ -1,5 +1,6 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { pageWidth } from "./messageStyles";
 
 export function PageMessage({
   title,
@@ -9,7 +10,7 @@ export function PageMessage({
   children: ReactNode;
 }) {
   return (
-    <div className="mx-auto max-w-xl px-4 py-16">
+    <div className={`${pageWidth} py-16`}>
       <h1 className="font-serif text-3xl font-semibold text-ink">{title}</h1>
       <div className="mt-4 space-y-4">{children}</div>
       <Link

@@ -10,18 +10,12 @@ export function NextStep({ project, tab, onGo }: Props) {
 
   return (
     <section
-      aria-labelledby="next-title"
-      className="border-t border-line pt-4"
+      aria-label="What to do next"
+      className="mt-10 flex flex-wrap items-center justify-between gap-x-6 gap-y-3 border-t border-line pt-5"
     >
-      <h2
-        id="next-title"
-        className="text-lg font-semibold text-ink"
-      >
-        What to do next
-      </h2>
-      <p className="mt-1">{text}</p>
+      <p className="flex-1 basis-72 text-muted">{text}</p>
       {go && (
-        <Button look="primary" className="mt-3" onClick={() => onGo(go.tab)}>
+        <Button look="primary" onClick={() => onGo(go.tab)}>
           {go.label}
         </Button>
       )}

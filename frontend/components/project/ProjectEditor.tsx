@@ -1,43 +1,46 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { MotionConfig, preloadFeatures, useReducedMotion } from "motion/react";
+import { useEffect, useRef, useState } from "react";
 import { appTitle } from "@/lib/about";
 import { usesFakeData } from "@/lib/api";
 import { useAutosave } from "@/lib/autosave";
-import { focusSoon } from "@/lib/dom";
 import { useLeaveWarning } from "@/lib/leaveWarning";
+import type { Box } from "@/lib/newProject";
 import { withoutEmptyLines } from "@/lib/projectText";
 import { rememberProject } from "@/lib/recentProjects";
+import { scrollWordsIntoView } from "@/lib/reveal";
 import type { Project, ProjectPatch } from "@/lib/types";
 import { Button } from "../Button";
+import { pageWidth } from "../messageStyles";
 import { BriefTab } from "./BriefTab";
-import { ClientMessage } from "./ClientMessage";
+import { ClientMessage, type MessageView } from "./ClientMessage";
 import { MessageTab } from "./MessageTab";
 import { NextStep } from "./NextStep";
 import { ProjectHeader } from "./ProjectHeader";
 import { QuestionsTab } from "./QuestionsTab";
+import { Readiness } from "./Readiness";
 import { ReviewTab } from "./ReviewTab";
-import { Tabs, type TabId } from "./Tabs";
-import { TopQuestions } from "./TopQuestions";
+import { TabList, TabPanel, type TabId } from "./Tabs";
+import { useReveal } from "./useReveal";
+import { useTab } from "./useTab";
 
 type Props = {
   initialProject: Project;
-  isNew?: boolean;
+  // Set for a new analysis: where the message box was on the start page.
+  from?: Box;
   onBack?: () => void;
 };
 
-export function ProjectEditor({
-  initialProject,
-  isNew = false,
-  onBack,
-}: Props) {
+export function ProjectEditor({ initialProject, from, onBack }: Props) {
   const [project, setProject] = useState(initialProject);
-  const [tab, setTab] = useState<TabId>("review");
+  const root = useRef<HTMLDivElement>(null);
+  const { tab, direction, panel, changeTab } = useTab();
+  const { isPlaying, landedIds, play, skip } = useReveal(root, project, from);
   const [selectedId, setSelectedId] = useState<string | null>(null);
-  const [messageView, setMessageView] = useState<"short" | "all" | "hidden">(
-    "short",
-  );
-  const [shouldPlay, setShouldPlay] = useState(isNew);
+  const [pointedId, setPointedId] = useState<string | null>(null);
+  const [messageView, setMessageView] = useState<MessageView>("short");
+  const activeId = isPlaying ? null : (pointedId ?? selectedId);
   const { id } = project;
   const { status, saver } = useAutosave(usesFakeData ? null : id);
 
@@ -48,6 +51,10 @@ export function ProjectEditor({
         ? "Your last changes are not saved. Leave them anyway?"
         : null,
   );
+
+  useEffect(() => {
+    preloadFeatures();
+  }, []);
 
   useEffect(() => {
     if (id === null) return;
@@ -63,88 +70,134 @@ export function ProjectEditor({
     if (id && patch.title) rememberProject(id, patch.title);
   }
 
-  function openInReview(itemId: string) {
+  function openTab(next: TabId) {
+    setPointedId(null);
+    changeTab(next);
+  }
+
+  function pointAtItem(itemId: string | null) {
+    setPointedId(itemId);
+    if (itemId && root.current && !isPlaying) {
+      scrollWordsIntoView(root.current, itemId);
+    }
+  }
+
+  function selectItem(itemId: string) {
+    if (messageView === "hidden") setMessageView("short");
     setSelectedId(itemId);
-    setTab("review");
-    focusSoon(`choose-${itemId}`);
+    requestAnimationFrame(() => {
+      if (root.current) scrollWordsIntoView(root.current, itemId);
+    });
+  }
+
+  function selectWords(itemId: string) {
+    setSelectedId(itemId);
+    openTab("review");
+    requestAnimationFrame(() =>
+      document
+        .getElementById(`item-${itemId}`)
+        ?.scrollIntoView({ block: "nearest" }),
+    );
   }
 
   function goToTab(next: TabId) {
-    setTab(next);
-    focusSoon(`tab-${next}`);
+    openTab(next);
+    requestAnimationFrame(() =>
+      document.getElementById(`tab-${next}`)?.focus({ preventScroll: true }),
+    );
+  }
+
+  function handleReveal() {
+    if (isPlaying) return skip();
+    window.scrollTo({ top: 0 });
+    openTab("review");
+    setMessageView("short");
+    play();
   }
 
   return (
-    <div className="mx-auto max-w-6xl px-4 py-6">
-      <ProjectHeader
-        id={id}
-        title={project.title}
-        status={saver && status}
-        onTitleChange={(title) => edit({ title })}
-        onRetrySave={() => saver?.send()}
-        onDeleting={() => saver?.stop()}
-      />
-
-      {id === null && (
-        <div className="mt-4 rounded-lg border border-danger p-4">
-          <p className="font-medium text-danger">
-            These results were not saved, and your edits won&apos;t be saved
-            either. Copy what you need before you leave.
-          </p>
-          <Button
-            className="mt-3"
-            onClick={() => {
-              if (window.confirm("These results will be lost. Go back?"))
-                onBack?.();
-            }}
-          >
-            Back to my message
-          </Button>
+    <MotionConfig skipAnimations={useReducedMotion() ?? false}>
+      <div ref={root} className={`${pageWidth} py-6`}>
+        <div data-enter>
+          <ProjectHeader
+            id={id}
+            title={project.title}
+            status={saver && status}
+            onTitleChange={(title) => edit({ title })}
+            onRetrySave={() => saver?.send()}
+            onDeleting={() => saver?.stop()}
+          />
+          {id === null && <NotSaved onBack={onBack} />}
+          <div className="mt-5 mb-6">
+            <TabList selected={tab} onSelect={openTab} />
+          </div>
         </div>
-      )}
 
-      <div className="mt-5">
-        <Tabs selected={tab} onSelect={setTab}>
-          {tab === "review" ? (
-            <ReviewTab
-              project={project}
-              isNew={shouldPlay}
-              selectedId={selectedId}
-              onSelect={setSelectedId}
-              onEdit={edit}
-              onGo={goToTab}
-              onPlayed={() => setShouldPlay(false)}
-            />
-          ) : (
-            <div className="grid gap-8 @4xl:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] @4xl:gap-12">
-              <div className="space-y-6 @4xl:sticky @4xl:top-6 @4xl:self-start">
-                <ClientMessage
-                  message={project.original_message}
-                  items={project.items}
-                  activeId={selectedId}
-                  selectedId={selectedId}
-                  view={messageView}
-                  onView={setMessageView}
-                  onSelect={openInReview}
-                />
-                <NextStep project={project} tab={tab} onGo={goToTab} />
-                {tab !== "questions" && <TopQuestions project={project} />}
-              </div>
-              <div className="@container min-w-0">
-                {tab === "brief" && (
-                  <BriefTab project={project} onEdit={edit} />
-                )}
-                {tab === "questions" && (
-                  <QuestionsTab project={project} onEdit={edit} />
-                )}
-                {tab === "message" && (
-                  <MessageTab project={project} onEdit={edit} />
-                )}
-              </div>
-            </div>
-          )}
-        </Tabs>
+        <ClientMessage
+          message={project.original_message}
+          items={project.items}
+          activeId={activeId}
+          selectedId={selectedId}
+          view={messageView}
+          isPinned={tab === "review"}
+          onView={setMessageView}
+          onSelect={selectWords}
+          onPoint={setPointedId}
+          actions={
+            <button
+              type="button"
+              data-reveal-button
+              onClick={handleReveal}
+              className="min-h-11 min-w-16 cursor-pointer px-2 text-sm text-muted underline underline-offset-4 hover:text-ink motion-reduce:hidden"
+            >
+              {isPlaying ? "Skip" : "Replay"}
+            </button>
+          }
+        />
+
+        <div data-enter className="mt-5">
+          <Readiness project={project} landedIds={landedIds} />
+          <TabPanel ref={panel} selected={tab} direction={direction}>
+            {tab === "review" && (
+              <ReviewTab
+                project={project}
+                activeId={activeId}
+                onPoint={pointAtItem}
+                onSelect={selectItem}
+                onEdit={edit}
+              />
+            )}
+            {tab === "brief" && <BriefTab project={project} onEdit={edit} />}
+            {tab === "questions" && (
+              <QuestionsTab project={project} onEdit={edit} />
+            )}
+            {tab === "message" && (
+              <MessageTab project={project} onEdit={edit} />
+            )}
+            <NextStep project={project} tab={tab} onGo={goToTab} />
+          </TabPanel>
+        </div>
       </div>
+    </MotionConfig>
+  );
+}
+
+function NotSaved({ onBack }: { onBack?: () => void }) {
+  return (
+    <div className="mt-4 rounded-lg border border-danger p-4">
+      <p className="font-medium text-danger">
+        These results were not saved, and your edits won&apos;t be saved either.
+        Copy what you need before you leave.
+      </p>
+      <Button
+        className="mt-3"
+        onClick={() => {
+          if (window.confirm("These results will be lost. Go back?"))
+            onBack?.();
+        }}
+      >
+        Back to my message
+      </Button>
     </div>
   );
 }

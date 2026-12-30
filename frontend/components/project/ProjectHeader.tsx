@@ -3,6 +3,10 @@ import type { SaveStatus } from "@/lib/autosave";
 import { TextArea } from "../TextArea";
 import { DeleteButton } from "./DeleteButton";
 
+// The states share one place and fade into each other.
+const show = (isShown: boolean) =>
+  `transition-[opacity,visibility] duration-200 ${isShown ? "" : "invisible opacity-0"}`;
+
 type Props = {
   id: string | null;
   title: string;
@@ -45,11 +49,16 @@ export function ProjectHeader({
           look="heading"
         />
       </div>
-      <div role="status" className="min-w-14 text-sm text-muted">
-        {status === "saving" && "Saving"}
-        {status === "saved" && "Saved"}
-        {status === "failed" && (
-          <span className="font-medium text-danger">
+      {status && (
+        <div
+          role="status"
+          className="mr-auto grid items-center text-sm sm:mr-0 text-muted *:[grid-area:1/1] sm:justify-items-end"
+        >
+          <span className={show(status === "saving")}>Saving</span>
+          <span className={show(status === "saved")}>Saved</span>
+          <span
+            className={`font-medium text-danger ${show(status === "failed")}`}
+          >
             Couldn&apos;t save.{" "}
             <button
               type="button"
@@ -59,8 +68,8 @@ export function ProjectHeader({
               Try again
             </button>
           </span>
-        )}
-      </div>
+        </div>
+      )}
       {id && <DeleteButton id={id} onDeleting={onDeleting} />}
     </header>
   );

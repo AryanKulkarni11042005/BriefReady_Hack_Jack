@@ -15,18 +15,10 @@ export const originWords: Record<Origin, string> = {
   added: "Added by you",
 };
 
-const looks: Record<Origin, string> = {
-  confirmed: "border-confirmed text-confirmed",
-  open: "border-dashed border-field text-muted",
-  edited: "border-field text-ink",
-  filled: "border-field text-ink",
-  added: "border-field text-ink",
-};
-
-export function OriginBadge({ origin }: { origin: Origin }) {
+export function OriginLabel({ origin }: { origin: Origin }) {
   return (
     <span
-      className={`inline-block shrink-0 rounded border bg-page px-2 py-0.5 text-sm ${looks[origin]}`}
+      className={`text-sm ${origin === "confirmed" ? "text-confirmed" : "text-muted"}`}
     >
       {originWords[origin]}
     </span>

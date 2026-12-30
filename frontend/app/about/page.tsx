@@ -1,11 +1,12 @@
 import { TryExampleButton } from "@/components/TryExampleButton";
+import { pageWidth } from "@/components/messageStyles";
 import { about, appTitle } from "@/lib/about";
 
 const headingStyle = "text-xl font-semibold text-ink";
 
 export default function AboutPage() {
   return (
-    <div className="mx-auto max-w-5xl space-y-10 px-4 py-10">
+    <div className={`${pageWidth} space-y-10 py-10`}>
       <header>
         <h1 className="font-serif text-3xl font-semibold text-ink sm:text-4xl">
           {appTitle}
@@ -28,7 +29,7 @@ export default function AboutPage() {
         </h2>
         <ul className="mt-3 grid gap-3 @2xl:grid-cols-3">
           {about.team.map(({ name, role, work }) => (
-            <li key={name} className="rounded-lg bg-card p-4">
+            <li key={name} className="border-t border-line pt-3">
               <h3 className="text-lg font-medium">{name}</h3>
               <p className="font-medium text-ink">{role}</p>
               <p className="mt-2 text-muted">{work}</p>

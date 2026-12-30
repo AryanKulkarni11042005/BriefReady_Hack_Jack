@@ -5,6 +5,7 @@ import { getOrigin, type Origin } from "@/lib/origin";
 import type { Brief, Item, Status } from "@/lib/types";
 import { originWords, statusWords } from "../Badges";
 import { TextArea } from "../TextArea";
+import { BoxBorder } from "./BoxBorder";
 
 const activeTints: Record<Status, string> = {
   confirmed: "bg-confirmed/15",
@@ -55,7 +56,7 @@ export function ReviewItem({
 
   const look =
     status === "missing"
-      ? `rounded-lg border px-3 ${isFilled ? "border-line" : "border-dashed border-field"}`
+      ? "relative rounded-lg px-3"
       : "border-b border-line px-2";
 
   return (
@@ -66,8 +67,9 @@ export function ReviewItem({
       onMouseLeave={() => onPoint(null)}
       onFocus={() => onPoint(id)}
       onBlur={() => onPoint(null)}
-      className={`scroll-mt-[46vh] scroll-mb-4 transition-colors duration-150 md:scroll-mt-80 ${look} ${isActive ? activeTints[status] : ""}`}
+      className={`scroll-mt-[46vh] scroll-mb-4 transition-colors duration-150 md:scroll-mt-96 ${look} ${isActive ? activeTints[status] : ""}`}
     >
+      {status === "missing" && <BoxBorder id={id} isSolid={isFilled} />}
       <button
         id={`choose-${id}`}
         type="button"
@@ -115,7 +117,7 @@ export function ReviewItem({
       </button>
 
       {isEditing && (
-        <div className="pb-3">
+        <div className="rise pb-3">
           <label htmlFor={`answer-${id}`} className="text-sm text-muted">
             Your answer
           </label>
