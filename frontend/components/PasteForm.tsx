@@ -2,6 +2,7 @@ import { focusSoon } from "@/lib/dom";
 import { fillExample, replacedDraft } from "@/lib/draft";
 import { errorMessages, type AppErrorCode } from "@/lib/errors";
 import { examples } from "@/lib/examples";
+import { useIsWaking } from "@/lib/server";
 import { useTyping } from "@/lib/typing";
 import { Button } from "./Button";
 import { messageHeading, messageText, pageWidth } from "./messageStyles";
@@ -17,7 +18,8 @@ const needsNewText: AppErrorCode[] = [
 
 type Props = {
   message: string;
-  isWaiting: boolean;
+  // Queued until the server is awake, then the message is being read.
+  stage: "queued" | "reading" | null;
   error: AppErrorCode | null;
   onChange: (text: string) => void;
   onAnalyse: () => void;
@@ -25,11 +27,13 @@ type Props = {
 
 export function PasteForm({
   message,
-  isWaiting,
+  stage,
   error,
   onChange,
   onAnalyse,
 }: Props) {
+  const isWaking = useIsWaking();
+  const isReading = stage === "reading";
   const replacedText = replacedDraft.useValue();
   const { isTyping, shown, startTyping } = useTyping(message);
   const length = [...shown.trim()].length;
@@ -60,7 +64,7 @@ export function PasteForm({
         className="rise mt-8 [animation-delay:140ms]"
         onSubmit={(event) => {
           event.preventDefault();
-          if (!isWaiting) onAnalyse();
+          if (!stage) onAnalyse();
         }}
       >
         <div
@@ -77,7 +81,7 @@ export function PasteForm({
             id="message"
             value={shown}
             onChange={(event) => changeMessage(event.target.value)}
-            readOnly={isWaiting || isTyping}
+            readOnly={isReading || isTyping}
             rows={6}
             aria-describedby="message-count message-privacy"
             aria-invalid={isTooLong || error === "EMPTY_MESSAGE"}
@@ -91,7 +95,7 @@ export function PasteForm({
               {length.toLocaleString("en")} / 10,000 characters
               {isTooLong && " (too long)"}
             </p>
-            <Button type="submit" look="primary" disabled={isWaiting}>
+            <Button type="submit" look="primary" disabled={stage !== null}>
               Analyse
             </Button>
           </div>
@@ -102,7 +106,10 @@ export function PasteForm({
         </p>
 
         <p role="status" className="mt-4 font-medium text-ink empty:hidden">
-          {isWaiting && "Reading the message. This can take up to 45 seconds."}
+          {isReading && "Reading the message. This can take up to 45 seconds."}
+          {stage === "queued" &&
+            isWaking &&
+            "Your message will be sent as soon as the server is awake."}
         </p>
         <div role="alert">
           {error && (
@@ -134,7 +141,7 @@ export function PasteForm({
           {examples.map(({ name, message: example }) => (
             <Button
               key={name}
-              disabled={isWaiting}
+              disabled={isReading}
               onClick={() => handleExample(example)}
             >
               {name}
@@ -143,7 +150,7 @@ export function PasteForm({
           {replacedText && (
             <Button
               look="quiet"
-              disabled={isWaiting}
+              disabled={isReading}
               onClick={() => changeMessage(replacedText)}
             >
               Bring my text back

@@ -67,6 +67,7 @@ def run_analysis(
     )
 
 
+@router.head("/health", include_in_schema=False)
 @router.get("/health", response_model=HealthResponse)
 def health() -> HealthResponse:
     return HealthResponse(status="ok")

@@ -88,6 +88,18 @@ def test_health():
     assert res.json() == {"status": "ok"}
 
 
+def test_health_accepts_head_without_ai_or_database(monkeypatch):
+    def fail(*_args, **_kwargs):
+        raise AssertionError("/health must stay light")
+
+    monkeypatch.setattr("app.routes.run_analysis", fail)
+    monkeypatch.setattr("app.routes._get_repo", fail)
+    client, fake_gemini = _make_client([])
+    res = client.head("/health")
+    assert res.status_code == 200
+    assert fake_gemini.models.calls == []
+
+
 def test_restaurant_example_and_crud():
     msg = (
         "Build a modern website for my restaurant quickly. "

@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Source_Sans_3, Source_Serif_4 } from "next/font/google";
+import { ServerNotice } from "@/components/ServerNotice";
 import { Sidebar } from "@/components/Sidebar";
 import { appTitle } from "@/lib/about";
 import { themeScript } from "@/lib/themeScript";
@@ -37,6 +38,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
             {children}
           </main>
         </div>
+        <ServerNotice />
       </body>
     </html>
   );

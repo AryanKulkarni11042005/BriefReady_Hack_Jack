@@ -8,16 +8,24 @@ import { draft, replacedDraft } from "@/lib/draft";
 import type { AppErrorCode } from "@/lib/errors";
 import { passOn, type Box } from "@/lib/newProject";
 import { rememberProject } from "@/lib/recentProjects";
+import { waitForServer } from "@/lib/server";
 import type { Project } from "@/lib/types";
 import { MAX_LENGTH, PasteForm } from "./PasteForm";
 import { ProjectEditor } from "./project/ProjectEditor";
 import { NEW_BRIEF_EVENT } from "./Sidebar";
 
+// Counted like the backend: trimmed, and an emoji is one character.
+function findProblem(text: string): AppErrorCode | null {
+  const { length } = [...text.trim()];
+  if (length === 0) return "EMPTY_MESSAGE";
+  return length > MAX_LENGTH ? "MESSAGE_TOO_LONG" : null;
+}
+
 export function NewBrief() {
   const router = useRouter();
   const message = draft.useValue();
   const isOnPage = useRef(true);
-  const [isWaiting, setIsWaiting] = useState(false);
+  const [stage, setStage] = useState<"queued" | "reading" | null>(null);
   const [error, setError] = useState<AppErrorCode | null>(null);
   const [unsaved, setUnsaved] = useState<{
     project: Project;
@@ -39,21 +47,34 @@ export function NewBrief() {
   }, []);
 
   async function handleAnalyse() {
-    // Counted like the backend: trimmed, and an emoji is one character.
-    const length = [...message.trim()].length;
-    if (length === 0) return setError("EMPTY_MESSAGE");
-    if (length > MAX_LENGTH) return setError("MESSAGE_TOO_LONG");
+    const problem = findProblem(message);
+    setError(problem);
+    if (problem) return;
 
-    setError(null);
-    setIsWaiting(true);
+    setStage("queued");
     try {
-      const project = await analyse(message);
+      await waitForServer();
+      if (!isOnPage.current) return;
+
+      // The text can still be changed until the server is awake.
+      const text = draft.read();
+      const newProblem = findProblem(text);
+      if (newProblem) {
+        setError(newProblem);
+        return setStage(null);
+      }
+
+      setStage("reading");
+      const project = await analyse(text);
       const box = document.getElementById("message-box");
       const { top = 0, height = 0 } = box?.getBoundingClientRect() ?? {};
       const from = { top, height };
       if (project.saved && project.id) {
-        draft.write("");
-        replacedDraft.write("");
+        // Text typed since then, after leaving and coming back, is kept.
+        if (draft.read() === text) {
+          draft.write("");
+          replacedDraft.write("");
+        }
         rememberProject(project.id, project.title);
         passOn({ project, from });
         if (isOnPage.current) router.push(`/projects/${project.id}`);
@@ -63,7 +84,7 @@ export function NewBrief() {
     } catch (caught) {
       setError(getErrorCode(caught));
     }
-    setIsWaiting(false);
+    setStage(null);
   }
 
   if (unsaved) {
@@ -79,7 +100,7 @@ export function NewBrief() {
   return (
     <PasteForm
       message={message}
-      isWaiting={isWaiting}
+      stage={stage}
       error={error}
       onChange={(text) => {
         draft.write(text);

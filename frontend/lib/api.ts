@@ -5,6 +5,7 @@ import type { Project, ProjectPatch } from "./types";
 const API_URL = process.env.NEXT_PUBLIC_API_URL?.replace(/\/+$/, "");
 // The backend can take about 40 seconds when it has to switch to the backup AI.
 const TIMEOUT_MS = 60_000;
+const HEALTH_TIMEOUT_MS = 15_000;
 // Browsers refuse to finish larger requests after the page has closed.
 const KEEPALIVE_LIMIT = 60_000;
 
@@ -60,6 +61,20 @@ async function request<T>(method: string, path: string, data?: unknown) {
   }
   if (!response.ok) throw new ApiError(readErrorCode(reply));
   return reply as T;
+}
+
+export async function isServerAwake() {
+  // Without a server to wake, the real request shows what is wrong.
+  if (usesFakeData || !API_URL) return true;
+  try {
+    const response = await fetch(`${API_URL}/health`, {
+      cache: "no-store",
+      signal: AbortSignal.timeout(HEALTH_TIMEOUT_MS),
+    });
+    return response.ok;
+  } catch {
+    return false;
+  }
 }
 
 const projectPath = (id: string) => `/projects/${encodeURIComponent(id)}`;
