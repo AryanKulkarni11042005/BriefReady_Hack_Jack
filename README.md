@@ -11,7 +11,7 @@ BriefReady is for freelancers who get requests like this. It helps them see what
 ## What it does
 
 - Sorts a client's message into Confirmed, Unclear and Missing points
-- Imports client requirements from `.pdf` (text PDFs), `.txt`, or `.eml` files via `POST /import` so you can check the text before analysing
+- Reads voice notes, `.pdf` (text PDFs), `.txt` and `.eml` files via `POST /import`, so you can check the text before analysing
 - Shows the client's exact words for every Confirmed and Unclear point, highlighted in the original message
 - Builds a brief and a checklist that you can edit
 - Suggests questions for the client, most important first
@@ -110,6 +110,7 @@ Fill in `backend/.env`:
 
 - `GEMINI_API_KEY` and `GEMINI_MODEL`: needed to analyse messages
 - `GROQ_API_KEY` and `GROQ_MODEL`: optional backup. The model must support strict structured outputs, such as `openai/gpt-oss-120b`.
+- `GROQ_STT_MODEL`: turns voice notes into text, such as `whisper-large-v3-turbo`. It also needs `GROQ_API_KEY`. Without it, voice notes are off and everything else works.
 - `ALLOWED_ORIGINS`: the frontend's address, `http://localhost:3000`
 - `USE_FAKE_DB`: `true` to keep projects in memory only, `false` to use Supabase
 - `SUPABASE_URL` and `SUPABASE_SECRET_KEY`: needed when `USE_FAKE_DB=false`
@@ -187,7 +188,7 @@ python scripts/run_cases.py
 
 Results on 30 December 2026:
 
-- Backend: 93 tests passed (including 30 file-import tests). The 8 database tests were skipped, because we have no test project set up yet.
+- Backend: 146 tests passed (including 48 voice-note tests). The 8 database tests were skipped, because we have no test project set up yet.
 - Frontend: lint, type check and build passed.
 - In Chrome, with the real backend: we analysed a bakery example, edited the title, a brief line, a question and the message, and everything was still there after a refresh. Deleting the project worked too.
 - We also gave Gemini a wrong key on purpose, and Groq answered instead.
@@ -198,9 +199,10 @@ Results on 30 December 2026:
 - There is no password reset yet, and email confirmation is turned off for sign-up.
 - AI answers can vary. The same message can give slightly different points each time, so always review the result.
 - The quote check can't tell whether the AI understood a quote correctly.
-- File import (`POST /import`) accepts text-based `.pdf` (up to 20 pages), `.txt` (UTF-8, UTF-16, Windows-1252), and `.eml` (plain text or HTML fallback without scripts/links; attachments ignored; trailing quoted replies stripped with a warning) up to 10 MB and 10,000 characters. Scanned/image-only PDFs and password-protected PDFs are rejected with clear errors. Uploaded files are never stored, logged, or analysed automatically; voice notes can plug into the same `backend/app/importers/` registry later.
+- File import (`POST /import`) accepts text-based `.pdf` (up to 20 pages), `.txt` (UTF-8, UTF-16, Windows-1252), and `.eml` (plain text or HTML fallback without scripts/links; attachments ignored; trailing quoted replies stripped with a warning) up to 10 MB and 10,000 characters. Scanned/image-only PDFs and password-protected PDFs are rejected with clear errors. Uploaded files are never stored, logged, or analysed automatically.
+- Voice notes can be `.ogg`, `.opus`, `.mp3`, `.m4a`, `.wav`, `.webm` or `.flac`, up to 10 MB. They are not translated. Words can be misheard, so check the text before you analyse it. Silence and noise are rejected, but a few invented words can still appear in a note that also has speech. Groq's free plan allows only a limited number of voice notes per minute.
 - The vague word list is fixed and in English.
-- Messages are sent to Google Gemini or Groq, so don't paste private details.
+- Messages are sent to Google Gemini or Groq, and voice notes to Groq, so don't share private details.
 - An analysis can take up to about 45 seconds if the backup is needed.
 - Guest-mode projects are kept only in your browser; signed-in users and judges sync via `GET /projects`.
 - If the same project is open in two tabs, the last save wins.
@@ -209,7 +211,7 @@ Results on 30 December 2026:
 
 In the product:
 - Google Gemini API: analyses the client's message
-- Groq API: backup if Gemini fails
+- Groq API: backup if Gemini fails, and turns voice notes into text
 
 During development:
 - Claude: planning, prompts, documentation and the Round 1 presentation

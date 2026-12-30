@@ -40,6 +40,9 @@ class Settings:
         default_factory=lambda: os.getenv("GROQ_API_KEY", "").strip()
     )
     groq_model: str = field(default_factory=lambda: os.getenv("GROQ_MODEL", "").strip())
+    groq_stt_model: str = field(
+        default_factory=lambda: os.getenv("GROQ_STT_MODEL", "").strip()
+    )
     supabase_url: str = field(
         default_factory=lambda: os.getenv("SUPABASE_URL", "").strip()
     )
@@ -54,10 +57,15 @@ class Settings:
     max_upload_bytes: int = 10 * 1024 * 1024
     max_pdf_pages: int = 20
     import_timeout_seconds: float = 10.0
+    voice_timeout_seconds: float = 40.0
 
     @property
     def groq_enabled(self) -> bool:
         return bool(self.groq_api_key and self.groq_model)
+
+    @property
+    def voice_enabled(self) -> bool:
+        return bool(self.groq_api_key and self.groq_stt_model)
 
 
 def get_settings() -> Settings:

@@ -80,7 +80,7 @@ export type ProjectPatch = Partial<
   Pick<Project, "title" | "brief" | "checklist" | "questions" | "mail_draft">
 >;
 
-export type ImportSource = "pdf" | "txt" | "eml";
+export type ImportSource = "pdf" | "txt" | "eml" | "voice";
 
 export type ImportResponse = {
   text: string;
@@ -106,4 +106,6 @@ export type ErrorCode =
   | "CORRUPT_FILE"
   | "TOO_MANY_PAGES"
   | "IMPORT_TIMEOUT"
+  | "NO_SPEECH"
+  | "VOICE_UNAVAILABLE"
   | "UNAUTHORIZED";

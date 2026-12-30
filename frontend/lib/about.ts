@@ -52,7 +52,7 @@ export const about = {
       title: "Good to know",
       lines: [
         "There is no login yet, so anyone with a project's link can open and edit it.",
-        "Messages are sent to Gemini or Groq.",
+        "Messages are sent to Gemini or Groq, and voice notes to Groq.",
         "AI can make mistakes, so always review the result.",
       ],
     },

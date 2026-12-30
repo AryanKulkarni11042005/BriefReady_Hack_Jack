@@ -2,11 +2,12 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { getErrorCode, importFile, usesFakeData } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { focusSoon } from "@/lib/dom";
-import { draft, fillExample, replacedDraft } from "@/lib/draft";
+import { draft, fillExample, replacedDraft, voiceWarning } from "@/lib/draft";
 import { errorMessages, type AppErrorCode } from "@/lib/errors";
 import { examples } from "@/lib/examples";
-import { useIsWaking } from "@/lib/server";
+import { useIsWaking, waitForServer } from "@/lib/server";
 import { useTyping } from "@/lib/typing";
+import { acceptedFiles, isVoiceNote } from "@/lib/upload";
 import { Button } from "./Button";
 import {
   messageBox,
@@ -51,15 +52,18 @@ export function PasteForm({
   const length = [...shown.trim()].length;
   const isTooLong = length > MAX_LENGTH;
   const fileInputRef = useRef<HTMLInputElement>(null);
-  const [isImporting, setIsImporting] = useState(false);
+  const [importing, setImporting] = useState<"file" | "voice" | null>(null);
+  const isImporting = importing !== null;
   const [importError, setImportError] = useState<AppErrorCode | null>(null);
   const [importWarning, setImportWarning] = useState<string | null>(null);
+  const checkWarning = voiceWarning.useValue();
   const isBusy = stage !== null || isImporting;
 
   function changeMessage(text: string) {
     replacedDraft.write("");
     setImportError(null);
     setImportWarning(null);
+    if (!text.trim()) voiceWarning.write("");
     onChange(text);
   }
 
@@ -67,6 +71,7 @@ export function PasteForm({
     (example: string) => {
       setImportError(null);
       setImportWarning(null);
+      voiceWarning.write("");
       fillExample(example);
       onChange(example);
       startTyping();
@@ -100,19 +105,23 @@ export function PasteForm({
       return;
     }
 
-    setIsImporting(true);
+    const isVoice = isVoiceNote(file);
+    setImporting(isVoice ? "voice" : "file");
     try {
+      if (isVoice) await waitForServer();
       const result = await importFile(file);
       const current = draft.read();
       if (current.trim()) replacedDraft.write(current);
       else replacedDraft.write("");
       onChange(result.text);
-      setImportWarning(result.warning);
+      const fromVoice = result.source === "voice";
+      voiceWarning.write((fromVoice && result.warning) || "");
+      setImportWarning(fromVoice ? null : result.warning);
       focusSoon("message");
     } catch (caught) {
       setImportError(getErrorCode(caught));
     } finally {
-      setIsImporting(false);
+      setImporting(null);
     }
   }
 
@@ -122,8 +131,7 @@ export function PasteForm({
         What did your client ask for?
       </h1>
       <p className="rise mt-3 text-muted [animation-delay:60ms]">
-        Paste their message or upload a .pdf, .txt, or .eml file to see what is
-        confirmed, unclear and missing.
+        Paste their message, or upload a voice note, PDF, text file or email
       </p>
 
       {isGuest && (
@@ -144,7 +152,9 @@ export function PasteForm({
         className="rise mt-8 [animation-delay:140ms]"
         onSubmit={(event) => {
           event.preventDefault();
-          if (!isBusy) onAnalyse();
+          if (isBusy) return;
+          voiceWarning.write("");
+          onAnalyse();
         }}
       >
         <div
@@ -179,16 +189,20 @@ export function PasteForm({
               <input
                 ref={fileInputRef}
                 type="file"
-                accept=".pdf,.txt,.eml"
+                accept={acceptedFiles}
                 onChange={handleFileSelect}
                 className="hidden"
-                aria-label="Upload a .pdf, .txt, or .eml file"
+                aria-label="Upload a voice note, PDF, text file or email"
               />
               <Button
                 disabled={isBusy}
                 onClick={() => fileInputRef.current?.click()}
               >
-                {isImporting ? "Reading file..." : "Upload file"}
+                {importing === "voice"
+                  ? "Listening..."
+                  : importing
+                    ? "Reading file..."
+                    : "Upload file"}
               </Button>
               <Button type="submit" look="primary" disabled={isBusy}>
                 Analyse
@@ -197,12 +211,14 @@ export function PasteForm({
           </div>
         </div>
         <p id="message-privacy" className="mt-3 text-sm text-muted">
-          This message is sent to Google Gemini or Groq, so don&apos;t paste
-          private details.
+          Messages are sent to Google Gemini or Groq, and voice notes to Groq,
+          so don&apos;t share private details.
         </p>
 
         <p role="status" className="mt-4 font-medium text-ink empty:hidden">
-          {isImporting && "Reading the file..."}
+          {importing === "file" && "Reading the file..."}
+          {importing === "voice" &&
+            "Listening to the voice note. This can take up to 40 seconds."}
           {isReading && "Reading the message. This can take up to 45 seconds."}
           {stage === "queued" &&
             isWaking &&
@@ -210,8 +226,21 @@ export function PasteForm({
           {!isImporting &&
             !isReading &&
             !(stage === "queued" && isWaking) &&
-            importWarning}
+            (checkWarning || importWarning)}
         </p>
+        {replacedText && (
+          <Button
+            look="quiet"
+            className="mt-2 -ml-3"
+            disabled={isBusy}
+            onClick={() => {
+              voiceWarning.write("");
+              changeMessage(replacedText);
+            }}
+          >
+            Bring my text back
+          </Button>
+        )}
         <div role="alert">
           {importError && (
             <div className="mt-4 rounded-lg border border-danger p-4">
@@ -256,15 +285,6 @@ export function PasteForm({
                 {name}
               </Button>
             ))}
-            {replacedText && (
-              <Button
-                look="quiet"
-                disabled={isBusy}
-                onClick={() => changeMessage(replacedText)}
-              >
-                Bring my text back
-              </Button>
-            )}
           </div>
         </section>
       )}

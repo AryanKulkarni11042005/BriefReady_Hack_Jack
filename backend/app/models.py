@@ -41,6 +41,8 @@ class ErrorCode(str, Enum):
     CORRUPT_FILE = "CORRUPT_FILE"
     TOO_MANY_PAGES = "TOO_MANY_PAGES"
     IMPORT_TIMEOUT = "IMPORT_TIMEOUT"
+    NO_SPEECH = "NO_SPEECH"
+    VOICE_UNAVAILABLE = "VOICE_UNAVAILABLE"
     UNAUTHORIZED = "UNAUTHORIZED"
 
 
@@ -48,6 +50,7 @@ class ImportSource(str, Enum):
     PDF = "pdf"
     TXT = "txt"
     EML = "eml"
+    VOICE = "voice"
 
 
 class ImportResponse(BaseModel):
