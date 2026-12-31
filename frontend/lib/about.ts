@@ -3,7 +3,7 @@
 export const appTitle = "BriefReady by Hack_Jack";
 
 export const about = {
-  sidebarLink: "Built by Hack_Jack",
+  sidebarLink: "About",
   summary:
     "Paste a client's message and see what is confirmed, what is unclear and what is missing.",
   exampleButton: "Try an example",

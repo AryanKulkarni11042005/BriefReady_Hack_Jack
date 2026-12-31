@@ -16,6 +16,9 @@ import { ThemeToggle } from "./ThemeToggle";
 export const NEW_BRIEF_EVENT = "briefready:new-brief";
 export const FILL_EXAMPLE_EVENT = "briefready:fill-example";
 
+const linkButton =
+  "flex min-h-10 flex-1 items-center justify-center rounded-lg border border-field bg-page px-4 text-sm font-medium text-ink transition-all duration-200 hover:-translate-y-px hover:bg-card active:scale-[0.97] aria-[current=page]:bg-card";
+
 export function Sidebar({ onCollapse }: { onCollapse?: () => void }) {
   const pathname = usePathname();
   const router = useRouter();
@@ -184,19 +187,26 @@ export function Sidebar({ onCollapse }: { onCollapse?: () => void }) {
         {accountLabel}
       </p>
 
-      {(mode === "guest" || mode === "user" || mode === "judge") &&
-        !usesFakeData && (
+      <div className="flex gap-2">
+        {!usesFakeData && (
           <Link
             href="/settings"
             onNavigate={handleNavigate}
             aria-current={pathname === "/settings" ? "page" : undefined}
-            className={`flex min-h-10 items-center justify-center rounded-lg border border-field bg-page px-4 text-sm font-medium transition-all duration-200 hover:-translate-y-px hover:bg-card active:scale-[0.97] ${
-              pathname === "/settings" ? "bg-card text-ink" : "text-ink"
-            }`}
+            className={linkButton}
           >
             Settings
           </Link>
         )}
+        <Link
+          href="/about"
+          onNavigate={handleNavigate}
+          aria-current={pathname === "/about" ? "page" : undefined}
+          className={linkButton}
+        >
+          {about.sidebarLink}
+        </Link>
+      </div>
 
       {confirmJudgeLogout ? (
         <div
@@ -218,15 +228,6 @@ export function Sidebar({ onCollapse }: { onCollapse?: () => void }) {
           {isGuest ? "Exit" : "Log out"}
         </Button>
       )}
-
-      <Link
-        href="/about"
-        onNavigate={handleNavigate}
-        aria-current={pathname === "/about" ? "page" : undefined}
-        className="inline-flex min-h-11 items-center text-sm text-muted underline underline-offset-4 hover:text-ink"
-      >
-        {about.sidebarLink}
-      </Link>
     </>
   );
 
