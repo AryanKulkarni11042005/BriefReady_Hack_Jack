@@ -9,6 +9,12 @@ export const replacedDraft = createBrowserStore(
   "briefready-replaced-draft",
 );
 
+// Stays while a voice note's text is corrected, even on another page.
+export const voiceWarning = createBrowserStore(
+  "sessionStorage",
+  "briefready-voice-warning",
+);
+
 export function fillExample(example: string) {
   const current = draft.read();
   const isOwnText =

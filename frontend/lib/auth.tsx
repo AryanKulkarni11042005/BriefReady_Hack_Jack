@@ -217,6 +217,18 @@ function mapAuthError(message: string): string {
   return message || "Something went wrong. Please try again.";
 }
 
+// A sleeping server or a lost connection must never lock the login screen.
+const JUDGE_WAIT_MS = 15_000;
+
+function giveUpAfter<T>(work: Promise<T>, ms: number): Promise<T> {
+  return Promise.race([
+    work,
+    new Promise<never>((_, reject) =>
+      setTimeout(() => reject(new Error("Took too long.")), ms),
+    ),
+  ]);
+}
+
 export function AuthProvider({ children }: { children: ReactNode }) {
   const router = useRouter();
   const supabase = getSupabaseClient();
@@ -292,15 +304,21 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     exitGuestMode();
     setIsStartingJudge(true);
     try {
-      const { data, error } = await supabase.auth.signInAnonymously();
+      const { data, error } = await giveUpAfter(
+        supabase.auth.signInAnonymously(),
+        JUDGE_WAIT_MS,
+      );
       if (error || !data.session) {
         setIsStartingJudge(false);
         return { error: mapAuthError(error?.message ?? "Could not start judge session.") };
       }
       setSession(data.session);
       try {
-        await waitForServer();
-        const sample = await createJudgeSample(data.session.access_token);
+        const { access_token } = data.session;
+        const sample = await giveUpAfter(
+          waitForServer().then(() => createJudgeSample(access_token)),
+          JUDGE_WAIT_MS,
+        );
         // Together, so the start page never shows in between.
         startTransition(() => {
           router.push(`/projects/${sample.id}`);
@@ -308,13 +326,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         });
         return { error: null, projectId: sample.id };
       } catch {
-        // The judge can still use the app, with the example on the start page.
+        // The judge can start already. A late sample still joins the list.
         setIsStartingJudge(false);
         return { error: null, projectId: null };
       }
     } catch {
       setIsStartingJudge(false);
-      return { error: "Could not start judge session." };
+      return {
+        error:
+          "We couldn't reach the login service. Check your connection and try again.",
+      };
     }
   }, [supabase, router]);
 

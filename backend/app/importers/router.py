@@ -1,41 +1,26 @@
 import asyncio
 from collections.abc import Callable
 from functools import partial
+from typing import Any
 
+from app.config import Settings
 from app.importers.common import ImportError, ImportResult
 from app.importers.detect import detect_source
 from app.importers.eml import extract_eml
 from app.importers.pdf import extract_pdf
 from app.importers.txt import extract_txt
+from app.importers.voice import extract_voice
 from app.models import ErrorCode, ImportSource
 
-ImporterFn = Callable[[bytes, str | None], ImportResult]
+ImporterFn = Callable[..., ImportResult]
 
-# Single registry of supported file importers. Add voice notes here later.
+# Single registry of supported file importers.
 IMPORTERS: dict[ImportSource, ImporterFn] = {
     ImportSource.PDF: extract_pdf,
     ImportSource.TXT: extract_txt,
     ImportSource.EML: extract_eml,
+    ImportSource.VOICE: extract_voice,
 }
-
-
-def import_file(
-    data: bytes,
-    filename: str | None = None,
-    *,
-    max_pdf_pages: int = 20,
-) -> ImportResult:
-    source = detect_source(data, filename)
-    handler = IMPORTERS.get(source)
-    if handler is None:
-        raise ImportError(
-            415,
-            ErrorCode.UNSUPPORTED_FILE_TYPE,
-            "Unsupported file type. Upload a .pdf, .txt, or .eml file.",
-        )
-    if handler is extract_pdf:
-        return extract_pdf(data, filename, max_pages=max_pdf_pages)
-    return handler(data, filename)
 
 
 async def run_import_async(
@@ -43,9 +28,18 @@ async def run_import_async(
     filename: str | None,
     timeout_seconds: float,
     *,
+    settings: Settings,
     max_pdf_pages: int = 20,
+    groq_client: Any | None = None,
 ) -> ImportResult:
-    task = partial(import_file, data, filename, max_pdf_pages=max_pdf_pages)
+    source = detect_source(data, filename)
+    options: dict[str, Any] = {}
+    if source is ImportSource.PDF:
+        options = {"max_pages": max_pdf_pages}
+    elif source is ImportSource.VOICE:
+        options = {"settings": settings, "client": groq_client}
+        timeout_seconds = settings.voice_timeout_seconds
+    task = partial(IMPORTERS[source], data, filename, **options)
     try:
         return await asyncio.wait_for(asyncio.to_thread(task), timeout=timeout_seconds)
     except TimeoutError as exc:
