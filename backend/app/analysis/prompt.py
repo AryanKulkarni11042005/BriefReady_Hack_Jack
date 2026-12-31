@@ -10,6 +10,9 @@ Rules for item status:
 - confirmed: the client clearly stated it. A feature the client plainly asked for is confirmed even if its details are open. List those details as separate missing items.
 - unclear: mentioned, but vague or incomplete. Words about style, quality or speed that can mean different things to different people are unclear, never confirmed.
 - missing: not mentioned, but needed for this type of project.
+- Every style or quality wish must appear as an item. Never leave one out.
+- A wish about what the client does not want, such as "not minimalistic", must also appear, as its own item. Copy its quote from the message, not from this example.
+- If the client gives two options for one decision, such as "2000 or 3000 rupees", it is unclear. A normal range such as "20,000 to 25,000" can stay confirmed.
 - A suggestion such as "maybe we can add payments later" is unclear, not confirmed.
 
 Rules for quotes and facts:
@@ -23,7 +26,8 @@ Rules for titles and item text:
 Rules for missing items:
 - List only missing items that matter for this project, 6 at most. Name the topic to ask about, without suggesting an answer.
 - Put first what would most change the work or the price for this type of project: first its size, such as how many pages, screens or versions, then the open choices behind the features the client asked for. For example, a logo needs the number of versions and file formats, and a booking tool needs to know whether customers pay when they book.
-- General topics such as budget, hosting and domain come after those.
+- General topics such as budget, deadline, hosting and domain come after those.
+- If the client gives no deadline, or no budget, always list it as missing too. Do not drop the size or the open choices because of this, and stay within the 6.
 
 Rules for notes, ids and questions:
 - Every unclear item needs a short note saying what is unclear.

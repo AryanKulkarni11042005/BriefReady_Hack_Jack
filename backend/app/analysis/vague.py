@@ -22,6 +22,24 @@ VAGUE_WORDS: tuple[str, ...] = (
     "nice",
     "better",
     "make it pop",
+    "cool",
+    "stylish",
+    "sleek",
+    "elegant",
+    "attractive",
+    "eye-catching",
+    "catchy",
+    "trendy",
+    "classy",
+    "fancy",
+    "aesthetic",
+)
+
+# "Cool" as an answer, such as "Cool, thanks", and not as a wish.
+_COOL_REPLY = re.compile(
+    r"(?:^|[.!?\n])\s*cool(?=\s*(?:[.!?\n]|$|,?\s*(?:thanks|thank you|thx|ok|okay)\b))"
+    r"|\bsounds cool\b|\bcool (?:with (?:you|me|us|that)|if)\b",
+    re.IGNORECASE,
 )
 
 _TIME_WORDS = {"quickly", "ASAP", "soon"}
@@ -119,7 +137,9 @@ def clarify_vague_items(
         for item in items
     )
 
-    found_terms = _terms_in(original_message)
+    # Blanked out, so every other word keeps its place.
+    message = _COOL_REPLY.sub(lambda m: " " * len(m.group()), original_message)
+    found_terms = _terms_in(message)
     used_ids = {item.id for item in items}
     next_idx = len(items) + 1
     for term in found_terms:
@@ -127,7 +147,7 @@ def clarify_vague_items(
             continue
         if term in _TIME_WORDS and has_clear_date:
             continue
-        word = _pattern(term).search(original_message).group(0)
+        word = _pattern(term).search(message).group(0)
         new_id, next_idx = _next_item_id(used_ids, next_idx)
         items.append(
             Item(

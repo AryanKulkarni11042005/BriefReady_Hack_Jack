@@ -891,6 +891,76 @@ def test_vague_word_already_unclear_is_not_added_twice():
 
 
 @pytest.mark.parametrize(
+    "word",
+    [
+        "cool",
+        "stylish",
+        "sleek",
+        "elegant",
+        "attractive",
+        "eye-catching",
+        "catchy",
+        "trendy",
+        "classy",
+        "fancy",
+        "aesthetic",
+    ],
+)
+def test_style_words_become_unclear(word):
+    data = _analyse(
+        f"Build a shop. It should look {word}.",
+        [_item("i1", "confirmed", "Build a shop", category="deliverable")],
+    )
+    assert data["vague_terms"] == [word]
+    assert [i["quote"] for i in data["items"]] == ["Build a shop", word]
+    assert data["items"][1]["status"] == "unclear"
+
+
+@pytest.mark.parametrize(
+    "message",
+    [
+        "Build a shop. Cool, thanks",
+        "Cool, thanks! Build a shop.",
+        "Build a shop. Cool.",
+        "cool thank you. Build a shop.",
+        "Build a shop. Sounds cool!",
+        "Build a shop, if you are cool with that.",
+        "Good morning. Build a shop, that would be great.",
+    ],
+)
+def test_polite_words_are_not_unclear(message):
+    data = _analyse(
+        message, [_item("i1", "confirmed", "Build a shop", category="deliverable")]
+    )
+    assert data["vague_terms"] == []
+    assert len(data["items"]) == 1
+
+
+def test_a_wish_is_found_next_to_a_polite_cool():
+    data = _analyse(
+        "Cool, thanks. Build a shop. It should be modern, cool, and fast.",
+        [_item("i1", "confirmed", "Build a shop", category="deliverable")],
+    )
+    assert data["vague_terms"] == ["modern", "cool"]
+    assert data["items"][2]["quote"] == "cool"
+
+
+@pytest.mark.parametrize("found_by_ai", [True, False])
+def test_word_said_several_times_is_added_once(found_by_ai):
+    items = [_item("i1", "confirmed", "Build a shop", category="deliverable")]
+    if found_by_ai:
+        items.append(_item("i2", "unclear", "a really cool look"))
+    data = _analyse(
+        "Build a shop with a really cool look. Cool colours. Really, really cool.",
+        items,
+    )
+    assert data["vague_terms"] == ["cool"]
+    unclear = [i for i in data["items"] if i["status"] == "unclear"]
+    assert len(unclear) == 1
+    assert len(data["questions"]) == 1
+
+
+@pytest.mark.parametrize(
     ("deadline", "added"),
     [("by 15 March", False), ("before the festival", True)],
 )

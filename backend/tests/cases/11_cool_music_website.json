@@ -1,0 +1,7 @@
+{
+  "name": "cool_music_website",
+  "message": "Hey, so I am Rohan and I want you to make a website for me. I am a musician, I am a mix mastering engineer, I also produce songs. And I want a really cool looking website. You know, it should not be minimalistic. And it should have, no, I will pay you 2000 or 3000 rupees. But it should look really, really cool.",
+  "must_confirm": ["website"],
+  "must_be_unclear": ["cool", "2000 or 3000"],
+  "must_not_appear": ["Spotify", "WordPress"]
+}

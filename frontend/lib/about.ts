@@ -17,17 +17,17 @@ export const about = {
     {
       name: "Aditya Chavan",
       role: "AI and backend",
-      work: "Gemini and Groq, quote check, API.",
+      work: "Gemini, quote check, API, and PDF, text and email import.",
     },
     {
       name: "Aryan Kulkarni",
       role: "Frontend and UX",
-      work: "API contract, all screens, connecting to the backend.",
+      work: "All screens, connecting to the backend, the Groq backup and voice notes.",
     },
     {
       name: "Harshal Bangar",
-      role: "Database and testing",
-      work: "Supabase, save and load, test messages.",
+      role: "Database, login and testing",
+      work: "Supabase, saving projects, accounts, judge and guest access, and test messages.",
     },
   ],
 
@@ -42,6 +42,8 @@ export const about = {
         "Message to the client, long and short",
         "Save, reopen and delete a project",
         "Groq as a backup if Gemini fails",
+        "PDF, text, email and voice note upload",
+        "Sign-up, judge and guest access",
       ],
     },
     {
@@ -51,7 +53,7 @@ export const about = {
     {
       title: "Good to know",
       lines: [
-        "There is no login yet, so anyone with a project's link can open and edit it.",
+        "Guest projects stay in your browser. Accounts and judge sessions are private and saved online.",
         "Messages are sent to Gemini or Groq, and voice notes to Groq.",
         "AI can make mistakes, so always review the result.",
       ],
