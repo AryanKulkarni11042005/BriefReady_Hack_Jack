@@ -221,7 +221,7 @@ npm run typecheck
 npm run build
 ```
 
-To run our 10 test messages through the real AI, use this from the main folder with the virtual environment active. It needs the AI keys and saves nothing:
+To run our 11 test messages through the real AI, use this from the main folder with the virtual environment active. It needs the AI keys and saves nothing:
 
 ```bash
 python scripts/run_cases.py
@@ -229,11 +229,12 @@ python scripts/run_cases.py
 
 Results on 30 and 31 December 2026:
 
-- **Backend:** 146 tests passed, including 48 for voice notes. The 9 database tests were skipped, because we have no separate test database.
+- **Backend:** 167 tests passed, including tests for voice notes and vague words. The 9 database tests were skipped, because we have no separate test database.
 - **Frontend:** lint, type check and build passed.
 - **Live site, as a guest:** we analysed a yoga studio request, filled in a missing point and copied the brief. The change was still there after a refresh.
 - **Backup AI:** we gave Gemini a wrong key on purpose, and Groq answered instead.
 - **Voice:** we tested a real voice note that mixes Hindi, Marathi and English. It kept the budget and the date, but misheard some other words.
+- **Fix from a real test:** BriefReady missed "really cool" in one voice note and marked "2000 or 3000 rupees" as Confirmed. We fixed the rules and added the message to our test messages.
 
 ## Known limitations
 
